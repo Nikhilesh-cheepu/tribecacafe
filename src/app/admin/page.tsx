@@ -163,6 +163,12 @@ function AdminInner() {
         <p className="mt-2 text-sm font-semibold text-muted">
           Mark payment done, then check in.
         </p>
+        <Link
+          href="/"
+          className="mt-3 inline-block text-sm font-bold text-muted transition hover:text-ink"
+        >
+          ← Back home
+        </Link>
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-8">
           <QrScanner onScan={(c) => void lookup(c)} />

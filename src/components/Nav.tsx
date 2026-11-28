@@ -9,6 +9,14 @@ import { usePathname } from "next/navigation";
 import { isAdminUser } from "@/lib/admin";
 import { brand } from "@/lib/brand";
 
+function backFor(path: string): { href: string; label: string } | null {
+  if (path === "/") return null;
+  if (path.startsWith("/checkout")) return { href: "/tickets", label: "Tickets" };
+  if (path.startsWith("/ticket/")) return { href: "/tickets?tab=mine", label: "Tickets" };
+  if (path.startsWith("/my-tickets")) return { href: "/tickets", label: "Tickets" };
+  return { href: "/", label: "Home" };
+}
+
 function AuthControls() {
   const { user } = useUser();
   const admin = isAdminUser(user);
@@ -61,6 +69,7 @@ function AuthControls() {
 
 function NavInner() {
   const path = usePathname();
+  const back = backFor(path);
   const onTickets =
     path.startsWith("/tickets") ||
     path.startsWith("/checkout") ||
@@ -75,19 +84,32 @@ function NavInner() {
       className="fixed inset-x-0 top-0 z-40 px-4 pt-4 md:px-6"
     >
       <div className="mx-auto flex max-w-lg items-center justify-between rounded-full border border-line bg-bg-2/90 px-3 py-2 shadow-[var(--shadow)] backdrop-blur-md md:max-w-xl">
-        <Link href="/" className="flex items-center gap-2">
-          <Image
-            src={brand.logoWhite}
-            alt="Tribeca Cafe"
-            width={36}
-            height={52}
-            className="h-9 w-auto"
-            priority
-          />
-          <span className="font-display hidden text-sm tracking-wide text-ink sm:inline">
-            Tribeca Cafe
-          </span>
-        </Link>
+        <div className="flex min-w-0 items-center gap-1.5">
+          {back ? (
+            <Link
+              href={back.href}
+              aria-label={`Back to ${back.label}`}
+              className="flex h-8 shrink-0 items-center rounded-full px-2 text-xs font-extrabold text-muted transition hover:bg-line hover:text-ink"
+            >
+              ← {back.label}
+            </Link>
+          ) : null}
+          <Link href="/" className="flex items-center gap-2">
+            <Image
+              src={brand.logoWhite}
+              alt="Tribeca Cafe"
+              width={36}
+              height={52}
+              className="h-9 w-auto"
+              priority
+            />
+            {!back ? (
+              <span className="font-display hidden text-sm tracking-wide text-ink sm:inline">
+                Tribeca Cafe
+              </span>
+            ) : null}
+          </Link>
+        </div>
         <div className="flex items-center gap-2">
           <Link
             href="/tickets"

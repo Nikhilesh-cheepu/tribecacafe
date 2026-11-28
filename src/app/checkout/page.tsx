@@ -174,7 +174,7 @@ function CheckoutBody() {
           {error ? <p className="text-sm font-semibold text-red">{error}</p> : null}
 
           <Link href="/tickets" className="block text-center text-sm font-bold text-muted hover:text-ink">
-            ← Back
+            ← Back to tickets
           </Link>
         </div>
       </div>

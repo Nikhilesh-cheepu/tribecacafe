@@ -55,11 +55,11 @@ async function TicketBody({
         <p className="mt-4 text-sm font-semibold text-muted">Show this at Tribeca entry</p>
       )}
 
-      <Link href="/tickets?tab=upcoming" className="mt-8 block text-sm font-bold text-pink">
-        Tickets →
-      </Link>
-      <Link href="/tickets" className="mt-3 block text-sm font-bold text-muted hover:text-ink">
-        ← Tickets
+      <Link
+        href="/tickets?tab=mine"
+        className="mt-8 block text-sm font-bold text-muted transition hover:text-ink"
+      >
+        ← My tickets
       </Link>
     </div>
   );

@@ -21,10 +21,16 @@ async function SuccessBody({
         Payment received{order_id ? ` · ${order_id}` : ""}.
       </p>
       <Link
-        href="/tickets"
+        href="/tickets?tab=mine"
         className="mt-10 inline-flex rounded-full bg-green px-7 py-3.5 text-sm font-extrabold text-white hover:bg-green-hot"
       >
-        Back to tickets
+        My tickets
+      </Link>
+      <Link
+        href="/"
+        className="mt-4 block text-sm font-bold text-muted transition hover:text-ink"
+      >
+        ← Back home
       </Link>
     </div>
   );
