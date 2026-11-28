@@ -46,8 +46,18 @@ function AuthControls() {
           }}
         >
           <UserButton.MenuItems>
-            <UserButton.Link label="My tickets" href="/my-tickets" />
-            {admin ? <UserButton.Link label="Admin scan" href="/admin" /> : null}
+            <UserButton.Link
+              label="My tickets"
+              href="/my-tickets"
+              labelIcon={<span aria-hidden>■</span>}
+            />
+            {admin ? (
+              <UserButton.Link
+                label="Admin scan"
+                href="/admin"
+                labelIcon={<span aria-hidden>■</span>}
+              />
+            ) : null}
           </UserButton.MenuItems>
         </UserButton>
       </Show>
@@ -55,7 +65,7 @@ function AuthControls() {
   );
 }
 
-export function Nav() {
+function NavInner() {
   const path = usePathname();
   const onTickets = path.startsWith("/tickets") || path.startsWith("/checkout");
 
@@ -91,11 +101,17 @@ export function Nav() {
           >
             Tickets
           </Link>
-          <Suspense fallback={null}>
-            <AuthControls />
-          </Suspense>
+          <AuthControls />
         </div>
       </div>
     </motion.header>
+  );
+}
+
+export function Nav() {
+  return (
+    <Suspense fallback={<div className="h-16" />}>
+      <NavInner />
+    </Suspense>
   );
 }

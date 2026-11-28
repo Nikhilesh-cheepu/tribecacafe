@@ -1,9 +1,11 @@
 import { put, del, list, type PutBlobResult } from "@vercel/blob";
 
+type MediaBody = Parameters<typeof put>[1];
+
 /** All cafe media (flyers, hero video, ticket art) goes to Vercel Blob. */
 export async function uploadMedia(
   path: string,
-  body: BodyInit,
+  body: MediaBody,
   contentType?: string,
 ): Promise<PutBlobResult> {
   return put(path, body, {
