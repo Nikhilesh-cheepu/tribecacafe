@@ -1,4 +1,4 @@
-/** Tribeca Cafe logo palette */
+/** Tribeca Cafe logo palette + public contact */
 export const brand = {
   bg: "#000000",
   bgElevated: "#0c0c0c",
@@ -12,4 +12,12 @@ export const brand = {
   red: "#EF5350",
   logoWhite: "/brand/logo-white.png",
   logoBlack: "/brand/logo-black.png",
+  name: "Tribeca Cafe",
+  address: "1st Floor, Ruby Block, Medchal Road, Sri Ganesh Nagar, Kompally, Hyderabad 500100",
+  phone: "7013884485",
+  phoneDisplay: "7013 884 485",
+  phoneTel: "tel:+917013884485",
+  instagramUrl: "https://www.instagram.com/cafe_tribeca_kompally",
+  instagramHandle: "@cafe_tribeca_kompally",
+  mapsUrl: "https://share.google/ELmDxDhFYILdHPpkD",
 } as const;

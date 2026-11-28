@@ -138,3 +138,158 @@ body {
   animation-timeline: view();
   animation-range: entry 0% cover 40%;
 }
+
+@keyframes soft-border-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes soft-border-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.soft-border-conic {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--pink) 70%, transparent) 60deg,
+    transparent 120deg,
+    color-mix(in oklab, var(--blue) 55%, transparent) 180deg,
+    transparent 240deg,
+    color-mix(in oklab, var(--orange) 65%, transparent) 300deg,
+    transparent 360deg
+  );
+  animation: soft-border-spin 10s linear infinite;
+}
+
+.soft-border[data-accent="orange"] .soft-border-conic {
+  background: conic-gradient(
+    from 40deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--orange) 75%, transparent) 70deg,
+    transparent 140deg,
+    color-mix(in oklab, var(--pink) 50%, transparent) 210deg,
+    transparent 280deg,
+    color-mix(in oklab, var(--green) 45%, transparent) 330deg,
+    transparent 360deg
+  );
+}
+
+.soft-border[data-accent="blue"] .soft-border-conic {
+  background: conic-gradient(
+    from 80deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--blue) 75%, transparent) 70deg,
+    transparent 140deg,
+    color-mix(in oklab, var(--green) 45%, transparent) 210deg,
+    transparent 280deg,
+    color-mix(in oklab, var(--pink) 55%, transparent) 330deg,
+    transparent 360deg
+  );
+}
+
+.soft-border[data-accent="green"] .soft-border-conic {
+  background: conic-gradient(
+    from 20deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--green) 80%, transparent) 70deg,
+    transparent 140deg,
+    color-mix(in oklab, var(--orange) 50%, transparent) 210deg,
+    transparent 280deg,
+    color-mix(in oklab, var(--pink) 45%, transparent) 330deg,
+    transparent 360deg
+  );
+}
+
+.soft-border-haze {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklab, var(--pink) 28%, transparent),
+    transparent 70%
+  );
+  animation: soft-border-breathe 5s ease-in-out infinite;
+}
+
+.soft-border[data-accent="orange"] .soft-border-haze {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklab, var(--orange) 28%, transparent),
+    transparent 70%
+  );
+}
+
+.soft-border[data-accent="blue"] .soft-border-haze {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklab, var(--blue) 28%, transparent),
+    transparent 70%
+  );
+}
+
+.soft-border[data-accent="green"] .soft-border-haze {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklab, var(--green) 30%, transparent),
+    transparent 70%
+  );
+}
+
+@keyframes soft-cta-pulse-green {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--green) 40%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 16px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.soft-cta-ring-green {
+  animation: soft-cta-pulse-green 2.4s ease-out infinite;
+}
+
+@keyframes soft-cta-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--pink) 35%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.soft-cta-ring {
+  animation: soft-cta-pulse 2.8s ease-out infinite;
+}
+
+.soft-cta-ring-blue {
+  animation-name: soft-cta-pulse-blue;
+}
+
+@keyframes soft-cta-pulse-blue {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--blue) 35%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.character-loop [class*="css-"] video,
+.character-loop canvas {
+  border-radius: 1.4rem;
+}

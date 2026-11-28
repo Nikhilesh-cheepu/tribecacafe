@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { Nav } from "@/components/Nav";
+import { brand } from "@/lib/brand";
+
+export const metadata = {
+  title: "Privacy policy · Tribeca Cafe",
+  description: "How Tribeca Cafe handles your data for tickets and account access.",
+};
+
+export default function PrivacyPage() {
+  return (
+    <main className="min-h-[100svh] bg-bg">
+      <Nav />
+      <article className="mx-auto max-w-lg px-5 pt-28 pb-16 md:px-6">
+        <p className="text-[11px] font-bold tracking-[0.22em] text-blue uppercase">Legal</p>
+        <h1 className="font-display mt-2 text-4xl tracking-tight text-ink">Privacy policy</h1>
+        <p className="mt-3 text-sm font-semibold text-muted">
+          Last updated · November 2026
+        </p>
+
+        <div className="mt-10 space-y-8 text-sm leading-relaxed font-semibold text-muted">
+          <section>
+            <h2 className="font-display text-xl text-ink">What we collect</h2>
+            <p className="mt-2">
+              When you buy tickets or sign in, we may collect your name, phone number, email, and
+              account details via Clerk. Order and ticket records (event, code, check-in status) are
+              stored so you can access your tickets and our team can verify entry.
+            </p>
+          </section>
+          <section>
+            <h2 className="font-display text-xl text-ink">Payments</h2>
+            <p className="mt-2">
+              Payments are processed by Cashfree. We do not store your full card or UPI credentials
+              on our servers. Payment references needed for order confirmation may be kept with your
+              ticket order.
+            </p>
+          </section>
+          <section>
+            <h2 className="font-display text-xl text-ink">How we use data</h2>
+            <p className="mt-2">
+              We use your information to issue tickets, show QR codes, send WhatsApp / ticket links
+              you request, run entry check-in, and improve the booking experience. We do not sell
+              your personal data.
+            </p>
+          </section>
+          <section>
+            <h2 className="font-display text-xl text-ink">Contact</h2>
+            <p className="mt-2">
+              Questions about privacy or your data: call{" "}
+              <a href={brand.phoneTel} className="text-ink underline-offset-2 hover:underline">
+                {brand.phoneDisplay}
+              </a>{" "}
+              or visit us at {brand.address}.
+            </p>
+          </section>
+        </div>
+
+        <Link
+          href="/"
+          className="mt-12 inline-block text-xs font-bold tracking-wide text-pink transition hover:text-ink"
+        >
+          ← Back home
+        </Link>
+      </article>
+    </main>
+  );
+}
