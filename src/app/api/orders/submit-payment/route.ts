@@ -72,7 +72,6 @@ export async function POST(req: Request) {
       quantity: 1,
       utr,
       paymentProofUrl,
-      paymentNote: note,
     });
 
     return NextResponse.json({

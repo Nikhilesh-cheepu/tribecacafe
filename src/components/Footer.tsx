@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { brand } from "@/lib/brand";
 
 const legal = [
@@ -10,6 +13,12 @@ const legal = [
 ] as const;
 
 export function Footer() {
+  const path = usePathname();
+  // Keep tickets/checkout one-screen — no footer taking space
+  if (path.startsWith("/tickets") || path.startsWith("/checkout") || path.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <footer className="relative mt-auto bg-bg-2">
       <div
@@ -31,9 +40,17 @@ export function Footer() {
           </div>
         </div>
 
+        <p className="mt-5 rounded-xl border border-orange/30 bg-orange/10 px-3.5 py-3 text-xs font-semibold leading-relaxed text-muted">
+          This website is still under development. For queries or any technical issues, call{" "}
+          <a href={brand.phoneTel} className="font-extrabold text-orange">
+            {brand.phoneDisplay}
+          </a>
+          .
+        </p>
+
         <nav
           aria-label="Legal"
-          className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold tracking-wide text-muted"
+          className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold tracking-wide text-muted"
         >
           {legal.map((item) => (
             <Link key={item.href} href={item.href} className="transition hover:text-ink">

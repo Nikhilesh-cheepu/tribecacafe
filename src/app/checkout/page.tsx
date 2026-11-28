@@ -80,29 +80,29 @@ function CheckoutBody() {
   }
 
   return (
-    <main className="relative min-h-[100svh] bg-bg">
+    <main className="relative h-[100svh] overflow-hidden bg-bg">
       <Nav />
-      <div className="mx-auto max-w-md px-4 pt-24 pb-12">
-        <p className="text-[11px] font-bold tracking-[0.22em] text-orange uppercase">Buy now</p>
-        <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">{ticket.name}</h1>
-        <p className="mt-2 text-sm font-bold text-muted">
+      <div className="mx-auto flex h-full max-w-md flex-col justify-center px-4 pt-16 pb-6">
+        <p className="text-[10px] font-bold tracking-[0.22em] text-orange uppercase">Buy now</p>
+        <h1 className="font-display mt-1 text-2xl tracking-tight text-ink">{ticket.name}</h1>
+        <p className="mt-1 text-sm font-bold text-muted">
           {ticket.line} · ₹{ticket.price} each
         </p>
         {ticket.couple ? (
-          <p className="mt-2 text-xs font-bold text-orange">{COUPLE_NOTE}</p>
+          <p className="mt-1 text-[11px] font-bold text-orange">{COUPLE_NOTE}</p>
         ) : null}
 
-        <div className="mt-5">
+        <div className="mt-4">
           <p className="text-[10px] font-extrabold tracking-[0.2em] text-muted uppercase">
             Quantity
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setQty(n)}
-                className={`min-w-[2.5rem] rounded-full px-3 py-1.5 text-sm font-extrabold transition ${
+                className={`h-8 min-w-8 rounded-full px-2.5 text-xs font-extrabold transition ${
                   qty === n
                     ? "bg-blue text-white"
                     : "border border-line bg-bg-2 text-muted hover:text-ink"
@@ -111,21 +111,21 @@ function CheckoutBody() {
                 {n}
               </button>
             ))}
-            <div className="flex items-center gap-1 rounded-full border border-line bg-bg-2 px-1">
+            <div className="flex items-center rounded-full border border-line bg-bg-2">
               <button
                 type="button"
                 disabled={qty <= 1}
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold disabled:opacity-30"
+                className="flex h-8 w-8 items-center justify-center text-base font-bold disabled:opacity-30"
               >
                 −
               </button>
-              <span className="min-w-[1.25rem] text-center text-sm font-extrabold">{qty}</span>
+              <span className="min-w-5 text-center text-xs font-extrabold">{qty}</span>
               <button
                 type="button"
                 disabled={qty >= 10}
                 onClick={() => setQty((q) => Math.min(10, q + 1))}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold disabled:opacity-30"
+                className="flex h-8 w-8 items-center justify-center text-base font-bold disabled:opacity-30"
               >
                 +
               </button>
@@ -133,12 +133,12 @@ function CheckoutBody() {
           </div>
         </div>
 
-        <p className="mt-4 text-sm font-semibold text-muted">
-          Pay at venue. Saves to My tickets as payment pending.
+        <p className="mt-3 text-xs font-semibold text-muted">
+          Pay at venue · saves to My tickets as payment pending
         </p>
 
-        <label className="mt-5 block">
-          <span className="text-xs font-bold tracking-wide text-green uppercase">
+        <label className="mt-3 block">
+          <span className="text-[10px] font-bold tracking-wide text-green uppercase">
             WhatsApp number
           </span>
           <input
@@ -146,16 +146,16 @@ function CheckoutBody() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="10-digit mobile"
-            className="mt-2 w-full rounded-2xl border border-line bg-bg-2 px-4 py-3 text-sm text-ink outline-none focus:border-pink"
+            className="mt-1.5 w-full rounded-xl border border-line bg-bg-2 px-3 py-2.5 text-sm text-ink outline-none focus:border-pink"
           />
         </label>
 
-        <div className="mt-5 space-y-3">
+        <div className="mt-4 space-y-2">
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button
                 type="button"
-                className="w-full rounded-full border border-blue px-6 py-3 text-sm font-extrabold text-blue"
+                className="w-full rounded-full border border-blue px-5 py-2.5 text-sm font-extrabold text-blue"
               >
                 Login to buy
               </button>
@@ -166,7 +166,7 @@ function CheckoutBody() {
             type="button"
             onClick={onBook}
             disabled={loading || !isSignedIn}
-            className="w-full rounded-full bg-green px-6 py-3.5 text-sm font-extrabold text-black transition hover:bg-orange disabled:opacity-40"
+            className="w-full rounded-full bg-green px-5 py-3 text-sm font-extrabold text-black transition hover:bg-orange disabled:opacity-40"
           >
             {loading ? "Saving…" : `Buy · ₹${total} · pay at venue`}
           </button>

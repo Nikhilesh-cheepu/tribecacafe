@@ -2,7 +2,6 @@ import { randomUUID } from "crypto";
 import { db } from "@/prisma/db";
 import { buildTicketCode, ticketVerifyUrl } from "@/lib/qr";
 import {
-  COUPLE_NOTE,
   parseTicketOption,
   ticketLabel,
   ticketPrice,
@@ -27,11 +26,12 @@ export async function createVenueBooking(input: {
   const amountPaise = ticketPrice(input.ticketType) * 100 * quantity;
   const orderId = randomUUID();
   const parsed = parseTicketOption(input.ticketType);
-  const note =
+  const venueRef =
     parsed.mode === "couple"
-      ? `Pay at venue · Couple · ${COUPLE_NOTE}`
-      : "Pay at Tribeca Cafe venue";
+      ? `venue_couple_${Date.now()}`
+      : `venue_${Date.now()}`;
 
+  // Avoid paymentNote — some runtimes/contracts reject that field even if DB has it.
   await db.orm.public.Order.create({
     id: orderId,
     clerkUserId: input.clerkUserId,
@@ -41,8 +41,7 @@ export async function createVenueBooking(input: {
     quantity,
     amountPaise,
     status: "pay_at_venue",
-    cashfreeOrderId: `venue_${Date.now()}`,
-    paymentNote: note,
+    cashfreeOrderId: venueRef,
   });
 
   const codes: string[] = [];
@@ -96,7 +95,6 @@ export async function createPendingUpiOrder(input: {
     cashfreeOrderId: ref,
     utr: input.utr,
     paymentProofUrl: input.paymentProofUrl ?? null,
-    paymentNote: input.paymentNote ?? null,
   });
 
   return {

@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function TicketsPage() {
   return (
-    <main className="relative min-h-[100svh] bg-bg">
+    <main className="relative h-[100svh] overflow-hidden bg-bg">
       <Nav />
       <TicketsHub />
     </main>

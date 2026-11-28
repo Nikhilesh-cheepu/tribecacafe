@@ -36,7 +36,7 @@ export async function GET() {
       whatsapp: o.whatsapp,
       utr: o.utr,
       paymentProofUrl: o.paymentProofUrl,
-      paymentNote: o.paymentNote,
+      paymentNote: "paymentNote" in o ? (o as { paymentNote?: string | null }).paymentNote : null,
       createdAt: o.createdAt,
       clerkUserId: o.clerkUserId,
     })),
