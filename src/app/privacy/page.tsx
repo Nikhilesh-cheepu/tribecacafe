@@ -30,9 +30,9 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display text-xl text-ink">Payments</h2>
             <p className="mt-2">
-              Payments are processed by Cashfree. We do not store your full card or UPI credentials
-              on our servers. Payment references needed for order confirmation may be kept with your
-              ticket order.
+              Ticket payments are collected via UPI (PhonePe / GPay / any UPI app) using our merchant
+              QR. We do not store your UPI PIN or bank credentials. Order notes and WhatsApp numbers
+              you provide are kept with your ticket so we can issue your entry QR.
             </p>
           </section>
           <section>

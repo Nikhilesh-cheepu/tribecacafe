@@ -20,4 +20,10 @@ export const brand = {
   instagramUrl: "https://www.instagram.com/cafe_tribeca_kompally",
   instagramHandle: "@cafe_tribeca_kompally",
   mapsUrl: "https://share.google/ELmDxDhFYILdHPpkD",
+  /** PhonePe / UPI collect QR (from merchant QR) */
+  upi: {
+    pa: "nikhileshcheepu@ybl",
+    pn: "CHEEPU NIKHILESH",
+    qrImage: "/payments/upi-qr.png",
+  },
 } as const;
