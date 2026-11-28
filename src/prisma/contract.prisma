@@ -4,6 +4,7 @@ model Order {
   id                String             @id @onCreate(uuid())
   clerkUserId       String?
   phone             String?
+  whatsapp          String?
   email             String?
   ticketType        String
   quantity          Int                @default(1)
@@ -16,12 +17,24 @@ model Order {
 }
 
 model Ticket {
-  id         String             @id @onCreate(uuid())
-  orderId    String
-  code       String             @unique
-  eventKey   String
-  holderName String?
-  checkedIn  Boolean            @default(false)
-  createdAt  DateTime           @default(now()) @onCreate(now())
-  updatedAt  temporal.UpdatedAt
+  id          String             @id @onCreate(uuid())
+  orderId     String
+  code        String             @unique
+  eventKey    String
+  holderName  String?
+  whatsapp    String?
+  qrPayload   String
+  checkedIn   Boolean            @default(false)
+  checkedInAt DateTime?
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model SeatAdmin {
+  id        String             @id @onCreate(uuid())
+  phone     String             @unique
+  name      String?
+  active    Boolean            @default(true)
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
 }

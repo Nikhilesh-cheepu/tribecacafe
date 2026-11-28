@@ -1,14 +1,16 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-const enabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+const isProtected = createRouteMatcher([
+  "/checkout(.*)",
+  "/admin(.*)",
+  "/my-tickets(.*)",
+]);
 
-export default enabled
-  ? clerkMiddleware()
-  : function passthrough(_req: NextRequest) {
-      return NextResponse.next();
-    };
+export default clerkMiddleware(async (auth, req) => {
+  if (isProtected(req)) {
+    await auth.protect();
+  }
+});
 
 export const config = {
   matcher: [

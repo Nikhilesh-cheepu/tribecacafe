@@ -10,21 +10,21 @@ async function SuccessBody({
   const { order_id } = await searchParams;
 
   return (
-    <div className="mx-auto max-w-lg px-5 pt-28 pb-16 text-center md:px-8">
-      <p className="text-xs tracking-[0.3em] text-brass uppercase">Confirmed</p>
-      <h1 className="font-display mt-4 text-4xl tracking-tight text-ink md:text-5xl">
+    <div className="mx-auto max-w-md px-4 pt-28 pb-16 text-center">
+      <p className="text-[11px] font-bold tracking-[0.22em] text-green uppercase">Confirmed</p>
+      <h1 className="font-display mt-3 text-4xl font-extrabold tracking-tight text-ink">
         See you at
         <br />
-        <span className="text-brass">Tribeca</span>
+        <span className="kinetic-gradient-text">Tribeca</span>
       </h1>
-      <p className="mt-5 text-muted">
-        Payment received{order_id ? ` · ${order_id}` : ""}. Ticket SMS / QR comes next.
+      <p className="mt-4 text-sm font-semibold text-muted">
+        Payment received{order_id ? ` · ${order_id}` : ""}.
       </p>
       <Link
-        href="/"
-        className="mt-10 inline-flex rounded-full bg-brass px-7 py-3.5 text-sm font-medium text-bg transition hover:bg-brass-hot"
+        href="/tickets"
+        className="mt-10 inline-flex rounded-full bg-green px-7 py-3.5 text-sm font-extrabold text-white hover:bg-green-hot"
       >
-        Back home
+        Back to tickets
       </Link>
     </div>
   );
@@ -36,7 +36,7 @@ export default function SuccessPage({
   searchParams: Promise<{ order_id?: string }>;
 }) {
   return (
-    <main className="min-h-[100svh]">
+    <main className="min-h-[100svh] bg-bg">
       <Nav />
       <Suspense fallback={<div className="p-10 text-center text-muted">Loading…</div>}>
         <SuccessBody searchParams={searchParams} />

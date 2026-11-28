@@ -1,41 +1,61 @@
-export type TicketOptionId = "folk" | "sundowner" | "weekend";
+export type EventId = "folk" | "sundowner";
+export type TicketOptionId = EventId | "weekend";
 
-export type TicketOption = {
-  id: TicketOptionId;
+export type EventTicket = {
+  id: EventId;
   name: string;
   day: string;
   date: string;
   price: number;
   blurb: string;
+  accent: string;
+  flyerGradient: string;
 };
 
-export const TICKETS: TicketOption[] = [
+export const EVENTS: EventTicket[] = [
   {
     id: "folk",
     name: "Folk Night",
     day: "Saturday",
-    date: "5 Dec 2026",
+    date: "5 Dec",
     price: 299,
-    blurb: "Live folk energy. One night under Tribeca lights.",
+    blurb: "Live folk. Terrace loud. Kompally night one.",
+    accent: "#EC407A",
+    flyerGradient: "linear-gradient(160deg,#7CB342 0%,#000 45%,#EC407A 100%)",
   },
   {
     id: "sundowner",
     name: "Sundowner",
     day: "Sunday",
-    date: "6 Dec 2026",
+    date: "6 Dec",
     price: 299,
-    blurb: "Golden-hour pours. Soft close to the weekend.",
-  },
-  {
-    id: "weekend",
-    name: "Weekend Pass",
-    day: "Sat + Sun",
-    date: "5–6 Dec 2026",
-    price: 499,
-    blurb: "Both nights. Save ₹99. Full weekend access.",
+    blurb: "Sunset pours. Soft close. Night two.",
+    accent: "#42A5F5",
+    flyerGradient: "linear-gradient(160deg,#42A5F5 0%,#000 42%,#FFA726 100%)",
   },
 ];
 
-export function getTicket(id: TicketOptionId) {
-  return TICKETS.find((t) => t.id === id)!;
+export const WEEKEND = {
+  id: "weekend" as const,
+  name: "Weekend Pass",
+  price: 499,
+  days: "Sat + Sun",
+};
+
+export function getEvent(id: EventId) {
+  return EVENTS.find((e) => e.id === id)!;
+}
+
+export function upsellAddAmount(singlePrice = 299, weekendPrice = WEEKEND.price) {
+  return weekendPrice - singlePrice;
+}
+
+export function ticketLabel(id: TicketOptionId) {
+  if (id === "weekend") return WEEKEND.name;
+  return getEvent(id).name;
+}
+
+export function ticketPrice(id: TicketOptionId) {
+  if (id === "weekend") return WEEKEND.price;
+  return getEvent(id).price;
 }

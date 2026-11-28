@@ -1,0 +1,11 @@
+---
+description: All media (images, video, audio, flyers) must use Vercel Blob
+alwaysApply: true
+---
+
+# Media storage = Vercel Blob only
+
+- Store and serve all media via **Vercel Blob** (`@vercel/blob`). Never put event flyers, hero videos, ticket art, or uploads in Railway Postgres, local `public/` as the source of truth, or other object stores.
+- `public/` may hold temporary placeholders during early UI work; final/production media URLs must come from Blob.
+- Use `BLOB_READ_WRITE_TOKEN` from the Vercel project. Prefer `put()` / `list()` / `del()` from `@vercel/blob`.
+- Postgres stores metadata + Blob URLs only — never binary media.

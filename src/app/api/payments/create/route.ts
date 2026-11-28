@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
-import { getTicket, type TicketOptionId } from "@/lib/tickets";
+import { EVENTS, WEEKEND, type TicketOptionId } from "@/lib/tickets";
 
 function isTicketId(v: unknown): v is TicketOptionId {
   return v === "folk" || v === "sundowner" || v === "weekend";
+}
+
+function priceFor(id: TicketOptionId) {
+  if (id === "weekend") return { name: WEEKEND.name, price: WEEKEND.price };
+  const e = EVENTS.find((x) => x.id === id)!;
+  return { name: e.name, price: e.price };
 }
 
 export async function POST(req: Request) {
@@ -14,7 +20,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid ticket" }, { status: 400 });
   }
 
-  const ticket = getTicket(ticketType);
+  const ticket = priceFor(ticketType);
   const amount = ticket.price * quantity;
   const orderId = `tc_${ticketType}_${Date.now()}`;
 
@@ -27,14 +33,12 @@ export async function POST(req: Request) {
       demo: true,
       orderId,
       amount,
-      message: "Cashfree not configured",
+      message: "Payment gateway not configured",
     });
   }
 
   const base =
-    env === "production"
-      ? "https://api.cashfree.com/pg"
-      : "https://sandbox.cashfree.com/pg";
+    env === "production" ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg";
 
   const res = await fetch(`${base}/orders`, {
     method: "POST",
@@ -62,7 +66,7 @@ export async function POST(req: Request) {
   const data = await res.json();
   if (!res.ok) {
     return NextResponse.json(
-      { error: data?.message || "Cashfree order failed", details: data },
+      { error: data?.message || "Order failed", details: data },
       { status: 502 },
     );
   }
