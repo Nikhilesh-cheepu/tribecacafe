@@ -16,6 +16,9 @@ type TicketInfo = {
   eventLabel: string;
   whatsapp?: string | null;
   checkedIn?: boolean;
+  paymentStatus?: string;
+  amountDue?: number;
+  needsVenuePayment?: boolean;
 };
 
 type PendingOrder = {
@@ -80,7 +83,7 @@ function AdminInner() {
     if (admin) void loadPending();
   }, [admin, loadPending]);
 
-  async function checkIn() {
+  async function checkIn(collectPayment = false) {
     if (!code.trim()) return;
     setLoading(true);
     setMsg(null);
@@ -88,15 +91,23 @@ function AdminInner() {
       const res = await fetch("/api/admin/checkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim() }),
+        body: JSON.stringify({ code: code.trim(), collectPayment }),
       });
       const data = await res.json();
       if (!res.ok) {
         setMsg(data.error || "Check-in failed");
         return;
       }
-      setMsg(`Checked in · ${data.eventLabel}`);
-      setInfo((prev) => (prev ? { ...prev, checkedIn: true } : prev));
+      setMsg(
+        collectPayment
+          ? `Collected ₹${data.collected ?? ""} · checked in · ${data.eventLabel}`
+          : `Checked in · ${data.eventLabel}`,
+      );
+      setInfo((prev) =>
+        prev
+          ? { ...prev, checkedIn: true, needsVenuePayment: false, paymentStatus: "paid" }
+          : prev,
+      );
     } finally {
       setLoading(false);
     }
@@ -257,16 +268,22 @@ function AdminInner() {
             <p className="mt-1 font-mono text-sm text-muted">{info.code}</p>
             {info.whatsapp ? <p className="mt-2 text-sm text-muted">WA · {info.whatsapp}</p> : null}
             <p className={`mt-3 text-sm font-bold ${info.checkedIn ? "text-orange" : "text-green"}`}>
-              {info.checkedIn ? "Already checked in" : "Valid · ready to enter"}
+              {info.checkedIn
+                ? "Already checked in"
+                : info.needsVenuePayment
+                  ? `Pay at venue · ₹${info.amountDue ?? "—"} due`
+                  : "Paid · ready to enter"}
             </p>
             {!info.checkedIn ? (
               <button
                 type="button"
-                onClick={() => void checkIn()}
+                onClick={() => void checkIn(Boolean(info.needsVenuePayment))}
                 disabled={loading}
                 className="mt-4 w-full rounded-full bg-green px-4 py-3 text-sm font-extrabold text-black disabled:opacity-40"
               >
-                Check in guest
+                {info.needsVenuePayment
+                  ? `Collect ₹${info.amountDue ?? ""} & check in`
+                  : "Check in guest"}
               </button>
             ) : null}
           </div>

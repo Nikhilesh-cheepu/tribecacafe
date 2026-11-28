@@ -3,7 +3,61 @@ import { db } from "@/prisma/db";
 import { buildTicketCode, ticketVerifyUrl } from "@/lib/qr";
 import { ticketLabel, ticketPrice, type TicketOptionId } from "@/lib/tickets";
 
-export type OrderStatus = "pending_review" | "paid" | "rejected" | "pending";
+export type OrderStatus =
+  | "pending_review"
+  | "pay_at_venue"
+  | "paid"
+  | "rejected"
+  | "pending";
+
+/** Reserve seat — guest pays cash/UPI at the cafe. Always stores phone. */
+export async function createVenueBooking(input: {
+  ticketType: TicketOptionId;
+  whatsapp: string;
+  clerkUserId: string;
+  quantity?: number;
+}) {
+  const quantity = input.quantity ?? 1;
+  const amountPaise = ticketPrice(input.ticketType) * 100 * quantity;
+  const orderId = randomUUID();
+
+  await db.orm.public.Order.create({
+    id: orderId,
+    clerkUserId: input.clerkUserId,
+    whatsapp: input.whatsapp,
+    phone: input.whatsapp,
+    ticketType: input.ticketType,
+    quantity,
+    amountPaise,
+    status: "pay_at_venue",
+    cashfreeOrderId: `venue_${Date.now()}`,
+    paymentNote: "Pay at Tribeca Cafe venue",
+  });
+
+  const codes: string[] = [];
+  for (let i = 0; i < quantity; i++) {
+    const code = buildTicketCode();
+    const qrPayload = ticketVerifyUrl(code);
+    await db.orm.public.Ticket.create({
+      id: randomUUID(),
+      orderId,
+      code,
+      eventKey: input.ticketType,
+      whatsapp: input.whatsapp,
+      qrPayload,
+      checkedIn: false,
+    });
+    codes.push(code);
+  }
+
+  return {
+    orderId,
+    codes,
+    eventLabel: ticketLabel(input.ticketType),
+    amount: amountPaise / 100,
+    status: "pay_at_venue" as const,
+  };
+}
 
 export async function createPendingUpiOrder(input: {
   ticketType: TicketOptionId;
@@ -156,6 +210,36 @@ export async function issuePaidTicket(input: {
 
 export async function findTicketByCode(code: string) {
   return db.orm.public.Ticket.where({ code }).first();
+}
+
+export async function findTicketWithOrder(code: string) {
+  const ticket = await findTicketByCode(code);
+  if (!ticket) return null;
+  const order = await db.orm.public.Order.where({ id: ticket.orderId }).first();
+  return { ticket, order };
+}
+
+/** Door: collect venue payment then check in */
+export async function markPaidAndCheckIn(code: string) {
+  const row = await findTicketWithOrder(code);
+  if (!row) return { ok: false as const, error: "Ticket not found" };
+  const { ticket, order } = row;
+  if (ticket.checkedIn) {
+    return { ok: false as const, error: "Already checked in", ticket };
+  }
+  if (order && order.status !== "paid") {
+    await db.orm.public.Order.where({ id: order.id }).update({ status: "paid" });
+  }
+  await db.orm.public.Ticket.where({ id: ticket.id }).update({
+    checkedIn: true,
+    checkedInAt: new Date(),
+  });
+  return {
+    ok: true as const,
+    ticket: { ...ticket, checkedIn: true, checkedInAt: new Date() },
+    amount: (order?.amountPaise ?? 0) / 100,
+    eventLabel: ticketLabel(ticket.eventKey as TicketOptionId),
+  };
 }
 
 export async function ticketsForClerkUser(clerkUserId: string) {

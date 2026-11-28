@@ -106,8 +106,8 @@ export function WelcomeKinetic() {
                 href="/tickets"
                 className="mt-4 rounded-full bg-green px-7 py-3 text-sm font-extrabold tracking-wide text-black transition hover:bg-orange"
               >
-                Book now
-              </Link>
+                  Book now · pay at venue
+                </Link>
             </motion.div>
 
             <motion.div

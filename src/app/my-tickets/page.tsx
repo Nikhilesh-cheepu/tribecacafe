@@ -23,6 +23,7 @@ type TicketRow = {
 function MyTicketsInner() {
   const params = useSearchParams();
   const submitted = params.get("submitted") === "1";
+  const booked = params.get("booked") === "1";
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,12 +53,17 @@ function MyTicketsInner() {
         </p>
         <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">My tickets</h1>
         <p className="mt-2 text-sm font-semibold text-muted">
-          Ticket status lives here only — pending review, approved QR, or used.
+          All booking status lives here — pay at venue, under review, valid QR, or used.
         </p>
 
-        {submitted ? (
+        {booked ? (
           <p className="mt-4 rounded-2xl border border-green/40 bg-green/10 px-4 py-3 text-sm font-semibold text-green">
-            Payment submitted. We’ll verify UTR / screenshot and unlock your QR here.
+            Booked. Pay at Tribeca Cafe and show your QR at the door.
+          </p>
+        ) : null}
+        {submitted ? (
+          <p className="mt-4 rounded-2xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm font-semibold text-orange">
+            Online UPI submitted. We’ll verify and update status here.
           </p>
         ) : null}
 
@@ -131,6 +137,13 @@ function MyTicketsInner() {
               );
             }
 
+            const payAtVenue = t.status === "pay_at_venue";
+            const badge = t.checkedIn
+              ? { label: "Used", className: "bg-orange text-black" }
+              : payAtVenue
+                ? { label: "Pay at venue", className: "bg-blue text-white" }
+                : { label: "Valid", className: "bg-green text-black" };
+
             return (
               <article
                 key={t.code || t.orderId}
@@ -140,15 +153,17 @@ function MyTicketsInner() {
                   <div>
                     <h2 className="font-display text-2xl text-ink">{t.eventLabel}</h2>
                     <p className="mt-1 font-mono text-xs text-muted">{t.code}</p>
+                    <p className="mt-1 text-sm font-semibold text-muted">₹{t.amount}</p>
                   </div>
-                  <span
-                    className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
-                      t.checkedIn ? "bg-orange text-black" : "bg-green text-black"
-                    }`}
-                  >
-                    {t.checkedIn ? "Used" : "Valid"}
+                  <span className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${badge.className}`}>
+                    {badge.label}
                   </span>
                 </div>
+                {payAtVenue && !t.checkedIn ? (
+                  <p className="mt-3 text-sm font-semibold text-muted">
+                    Show this QR at Tribeca. Pay ₹{t.amount} at the venue, then enter.
+                  </p>
+                ) : null}
                 {t.qrDataUrl ? (
                   <div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

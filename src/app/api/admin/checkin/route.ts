@@ -1,7 +1,11 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
-import { checkInTicket, findTicketByCode } from "@/lib/tickets-db";
+import {
+  checkInTicket,
+  findTicketWithOrder,
+  markPaidAndCheckIn,
+} from "@/lib/tickets-db";
 import { ticketLabel, type TicketOptionId } from "@/lib/tickets";
 
 async function requireAdmin() {
@@ -22,8 +26,12 @@ export async function GET(req: Request) {
   const code = new URL(req.url).searchParams.get("code")?.trim();
   if (!code) return NextResponse.json({ error: "Missing code" }, { status: 400 });
 
-  const ticket = await findTicketByCode(code);
-  if (!ticket) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const row = await findTicketWithOrder(code);
+  if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const { ticket, order } = row;
+  const paymentStatus = order?.status || "unknown";
+  const amountDue = (order?.amountPaise ?? 0) / 100;
 
   return NextResponse.json({
     code: ticket.code,
@@ -32,6 +40,9 @@ export async function GET(req: Request) {
     whatsapp: ticket.whatsapp,
     checkedIn: ticket.checkedIn,
     checkedInAt: ticket.checkedInAt,
+    paymentStatus,
+    amountDue,
+    needsVenuePayment: paymentStatus === "pay_at_venue" || paymentStatus === "pending_review",
   });
 }
 
@@ -41,7 +52,20 @@ export async function POST(req: Request) {
   }
   const body = await req.json().catch(() => null);
   const code = String(body?.code || "").trim();
+  const collectPayment = Boolean(body?.collectPayment);
   if (!code) return NextResponse.json({ error: "Missing code" }, { status: 400 });
+
+  if (collectPayment) {
+    const result = await markPaidAndCheckIn(code);
+    if (!result.ok) return NextResponse.json(result, { status: 409 });
+    return NextResponse.json({
+      ok: true,
+      code: result.ticket.code,
+      eventLabel: result.eventLabel,
+      whatsapp: result.ticket.whatsapp,
+      collected: result.amount,
+    });
+  }
 
   const result = await checkInTicket(code);
   if (!result.ok) {

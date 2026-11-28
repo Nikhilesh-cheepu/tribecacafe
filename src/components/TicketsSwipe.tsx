@@ -188,7 +188,7 @@ export function TicketsSwipe() {
             href={`/checkout?ticket=${checkoutId}`}
             className="rounded-full bg-orange px-6 py-3.5 text-sm font-extrabold tracking-wide text-black transition hover:bg-pink hover:text-white"
           >
-            Book now
+            Book now · pay at venue
           </Link>
         </div>
       </div>

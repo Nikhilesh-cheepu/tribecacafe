@@ -29,20 +29,52 @@ function CheckoutBody() {
   const ticketId: TicketOptionId = isTicketId(raw) ? raw : "folk";
   const ticket = ticketMeta(ticketId);
   const { isSignedIn } = useAuth();
-  const [whatsapp, setWhatsapp] = useState("");
+  const [phone, setPhone] = useState("");
   const [utr, setUtr] = useState("");
   const [proof, setProof] = useState<File | null>(null);
+  const [showOnline, setShowOnline] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmitProof() {
-    const digits = whatsapp.replace(/\D/g, "");
+  async function onBookVenue() {
+    const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) {
-      setError("Enter a valid WhatsApp number");
+      setError("Enter a valid phone / WhatsApp number");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/orders/book-venue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticketType: ticketId,
+          whatsapp: digits.slice(-10),
+          quantity: 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not book");
+      if (data.waLink) {
+        window.open(data.waLink, "_blank", "noopener,noreferrer");
+      }
+      router.push(`/my-tickets?booked=1`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function onSubmitOnlineProof() {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setError("Enter a valid phone / WhatsApp number");
       return;
     }
     if (utr.trim().replace(/\s+/g, "").length < 6) {
-      setError("Paste your UPI UTR / transaction ID from PhonePe");
+      setError("Paste your UPI UTR / transaction ID");
       return;
     }
     setLoading(true);
@@ -53,14 +85,12 @@ function CheckoutBody() {
       form.set("whatsapp", digits.slice(-10));
       form.set("utr", utr.trim());
       if (proof) form.set("proof", proof);
-
       const res = await fetch("/api/orders/submit-payment", {
         method: "POST",
         body: form,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not submit");
-
       router.push("/my-tickets?submitted=1");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -75,18 +105,18 @@ function CheckoutBody() {
       <div className="mx-auto max-w-md px-4 pt-24 pb-16">
         <Image src={brand.logoWhite} alt="" width={56} height={84} className="h-12 w-auto" />
         <p className="mt-6 text-[11px] font-bold tracking-[0.22em] text-orange uppercase">
-          Checkout
+          Book
         </p>
         <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">{ticket.name}</h1>
         <p className="mt-2 text-sm font-semibold text-muted">
-          {ticket.day} · {ticket.date}
+          {ticket.day} · {ticket.date} · ₹{ticket.price}
         </p>
 
         <div className="mt-6 rounded-[1.25rem] border border-line bg-bg-2/80 p-4">
           <p className="text-sm font-semibold leading-relaxed text-muted">
-            We’re working on our payment gateway soon — don’t worry, your money is safe. Pay with
-            UPI below, then share UTR (and optional screenshot). After we approve, your ticket QR
-            shows in{" "}
+            <span className="text-ink">Book now · pay at the venue.</span> We’re finishing our
+            online payment gateway soon — your booking is safe. We keep your number so we can
+            follow up. Track everything in{" "}
             <Link href="/my-tickets" className="text-pink underline-offset-2 hover:underline">
               My tickets
             </Link>
@@ -102,48 +132,20 @@ function CheckoutBody() {
           </a>
         </div>
 
-        <div className="mt-6">
-          <UpiPayQr
-            amount={ticket.price}
-            note={`Tribeca Cafe · ${ticket.name} · ${ticketId.toUpperCase()}`}
-          />
-        </div>
-
         <label className="mt-6 block">
           <span className="text-xs font-bold tracking-wide text-green uppercase">
-            WhatsApp number
+            Phone / WhatsApp
           </span>
           <input
             inputMode="tel"
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             placeholder="10-digit mobile"
             className="mt-2 w-full rounded-2xl border border-line bg-bg-2 px-4 py-3.5 text-sm text-ink outline-none focus:border-pink"
           />
-        </label>
-
-        <label className="mt-4 block">
-          <span className="text-xs font-bold tracking-wide text-blue uppercase">
-            UPI UTR / transaction ID
+          <span className="mt-1.5 block text-xs text-muted">
+            Required — we’ll use this for your booking & follow-up.
           </span>
-          <input
-            value={utr}
-            onChange={(e) => setUtr(e.target.value)}
-            placeholder="From PhonePe payment success"
-            className="mt-2 w-full rounded-2xl border border-line bg-bg-2 px-4 py-3.5 font-mono text-sm text-ink outline-none focus:border-blue"
-          />
-        </label>
-
-        <label className="mt-4 block">
-          <span className="text-xs font-bold tracking-wide text-orange uppercase">
-            Payment screenshot (optional)
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setProof(e.target.files?.[0] ?? null)}
-            className="mt-2 w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-pink file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white"
-          />
         </label>
 
         <div className="mt-6 space-y-3">
@@ -153,37 +155,79 @@ function CheckoutBody() {
                 type="button"
                 className="w-full rounded-full border border-blue px-6 py-3.5 text-sm font-extrabold text-blue"
               >
-                Login to continue
+                Login to book
               </button>
             </SignInButton>
           </Show>
 
           <button
             type="button"
-            onClick={onSubmitProof}
+            onClick={onBookVenue}
             disabled={loading || !isSignedIn}
             className="w-full rounded-full bg-green px-6 py-3.5 text-sm font-extrabold text-black transition hover:bg-orange disabled:opacity-40"
           >
-            {loading ? "Submitting…" : "Submit payment for review"}
+            {loading && !showOnline ? "Booking…" : "Book now · pay at venue"}
           </button>
 
           {error ? <p className="text-sm font-semibold text-red">{error}</p> : null}
 
-          <p className="text-center text-xs font-semibold text-muted">
-            Check status anytime in{" "}
-            <Link href="/my-tickets" className="text-ink underline-offset-2 hover:underline">
-              My tickets
-            </Link>
-            .
-          </p>
-
-          <Link href="/tickets" className="block text-center text-sm font-bold text-muted hover:text-ink">
-            ← Back to tickets
-          </Link>
-          <p className="text-center text-[11px] text-muted">
-            {EVENTS.map((e) => e.name).join(" · ")}
-          </p>
+          <button
+            type="button"
+            onClick={() => setShowOnline((v) => !v)}
+            className="w-full text-center text-sm font-bold text-muted hover:text-ink"
+          >
+            {showOnline ? "Hide online UPI" : "Or pay online with UPI (review)"}
+          </button>
         </div>
+
+        {showOnline ? (
+          <div className="mt-6 space-y-4 border-t border-line pt-6">
+            <UpiPayQr
+              amount={ticket.price}
+              note={`Tribeca Cafe · ${ticket.name} · ${ticketId.toUpperCase()}`}
+            />
+            <label className="block">
+              <span className="text-xs font-bold tracking-wide text-blue uppercase">
+                UPI UTR / transaction ID
+              </span>
+              <input
+                value={utr}
+                onChange={(e) => setUtr(e.target.value)}
+                placeholder="From PhonePe success screen"
+                className="mt-2 w-full rounded-2xl border border-line bg-bg-2 px-4 py-3.5 font-mono text-sm text-ink outline-none focus:border-blue"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-bold tracking-wide text-orange uppercase">
+                Screenshot (optional)
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                className="mt-2 w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-pink file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={onSubmitOnlineProof}
+              disabled={loading || !isSignedIn}
+              className="w-full rounded-full border border-pink px-6 py-3.5 text-sm font-extrabold text-pink disabled:opacity-40"
+            >
+              {loading ? "Submitting…" : "Submit UPI for review"}
+            </button>
+          </div>
+        ) : null}
+
+        <Link
+          href="/tickets"
+          className="mt-8 block text-center text-sm font-bold text-muted hover:text-ink"
+        >
+          ← Back to tickets
+        </Link>
+        <p className="mt-3 text-center text-[11px] text-muted">
+          {EVENTS.map((e) => e.name).join(" · ")}
+        </p>
       </div>
     </main>
   );
