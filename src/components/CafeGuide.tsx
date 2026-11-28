@@ -4,6 +4,7 @@ import { motion, useSpring, useTransform, type MotionValue } from "framer-motion
 
 type Props = {
   progress: MotionValue<number>;
+  className?: string;
 };
 
 const C = {
@@ -21,78 +22,123 @@ const C = {
   white: "#FFFFFF",
 };
 
-/**
- * Cute cafe fawn — hops out & lands back in the same spot each beat.
- * Progress is spring-smoothed so finger scroll feels keyed.
- */
-export function CafeGuide({ progress }: Props) {
-  const p = useSpring(progress, { stiffness: 90, damping: 22, mass: 0.55 });
+/** flight corridors: rest → fly wave → land */
+const KEYS = [0, 0.1, 0.14, 0.26, 0.32, 0.36, 0.48, 0.54, 0.58, 0.7, 0.76, 0.8, 1] as const;
 
-  // Leave center → arc → return to SAME place (0) every beat
-  const x = useTransform(
-    p,
-    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
-    [0, 0, 78, 0, 0, 0, -78, 0, 0, 0, 64, 0, 0, 0],
+function flying(v: number) {
+  return (
+    (v > 0.11 && v < 0.3) ||
+    (v > 0.35 && v < 0.52) ||
+    (v > 0.57 && v < 0.74)
   );
-  const y = useTransform(
-    p,
-    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
-    [0, 0, -96, 0, 0, 0, -96, 0, 0, 0, -96, 0, 0, 0],
-  );
+}
+
+/**
+ * Cute cafe fawn — welcome pose, then Superman dive on scroll
+ * with wavy flight until the next stop.
+ */
+export function CafeGuide({ progress, className = "" }: Props) {
+  const p = useSpring(progress, { stiffness: 70, damping: 18, mass: 0.4 });
+
+  // Big at start → shrink in flight → settle mid-size at stops
   const scale = useTransform(
     p,
-    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
-    [1, 1, 0.68, 1, 1, 1, 0.68, 1, 1, 1, 0.68, 1, 1, 1],
-  );
-  const rotate = useTransform(
-    p,
-    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
-    [0, 0, 18, 0, 0, 0, -18, 0, 0, 0, 14, 0, 0, 0],
+    [...KEYS],
+    [1.28, 1.28, 0.72, 0.72, 1, 0.72, 0.72, 1, 0.72, 0.72, 1, 1, 1],
   );
 
-  const idle = useTransform(p, (v) => Math.sin(v * Math.PI * 14) * 5);
-  const bodyY = useTransform([y, idle], ([yy, ii]) => Number(yy) + Number(ii));
-
-  const waveR = useTransform(p, (v) => {
-    if (v < 0.16) return -20 + Math.sin(v * 90) * 32;
-    if (v > 0.28 && v < 0.44) return 12 + Math.sin(v * 70) * 10;
-    if (v > 0.56 && v < 0.7) return 8;
-    return 14;
-  });
-  const waveL = useTransform(p, (v) => {
-    if (v < 0.16) return 18 + Math.sin(v * 90 + 1) * 18;
-    if (v > 0.28 && v < 0.44) return -35 + Math.sin(v * 85) * 28;
-    if (v > 0.56 && v < 0.7) return -12;
-    return -16 + Math.sin(v * 40) * 8;
-  });
-  // Extra “hands” / front paws for cute flail during hops
-  const pawFL = useTransform(p, (v) => {
-    const hopping = nearHop(v);
-    return hopping ? -40 : -8 + Math.sin(v * 50) * 6;
-  });
-  const pawFR = useTransform(p, (v) => {
-    const hopping = nearHop(v);
-    return hopping ? 40 : 10 + Math.sin(v * 50 + 1) * 6;
+  // Wave path across the sticky viewport (px)
+  const x = useTransform(p, (v) => {
+    if (v <= 0.1) return 0;
+    if (v < 0.32) {
+      const t = (v - 0.1) / 0.22;
+      return Math.sin(t * Math.PI * 2.2) * 110;
+    }
+    if (v < 0.36) return 0;
+    if (v < 0.54) {
+      const t = (v - 0.36) / 0.18;
+      return Math.sin(t * Math.PI * 2.4 + 0.6) * -120;
+    }
+    if (v < 0.58) return 0;
+    if (v < 0.76) {
+      const t = (v - 0.58) / 0.18;
+      return Math.sin(t * Math.PI * 2.1 + 1.1) * 100;
+    }
+    return 0;
   });
 
-  const earL = useTransform(p, (v) => -12 + Math.sin(v * 35) * 8);
-  const earR = useTransform(p, (v) => 12 + Math.sin(v * 35 + 0.8) * 8);
-  const tail = useTransform(p, (v) => Math.sin(v * 55) * 18);
+  const y = useTransform(p, (v) => {
+    if (v <= 0.1) return Math.sin(v * 40) * 4;
+    if (v < 0.32) {
+      const t = (v - 0.1) / 0.22;
+      // dive up then settle
+      return -40 + Math.sin(t * Math.PI) * -160 + Math.sin(t * Math.PI * 3) * 28;
+    }
+    if (v < 0.36) return 8;
+    if (v < 0.54) {
+      const t = (v - 0.36) / 0.18;
+      return -20 + Math.sin(t * Math.PI) * -150 + Math.sin(t * Math.PI * 3.2) * 32;
+    }
+    if (v < 0.58) return 8;
+    if (v < 0.76) {
+      const t = (v - 0.58) / 0.18;
+      return -20 + Math.sin(t * Math.PI) * -140 + Math.sin(t * Math.PI * 2.8) * 26;
+    }
+    return Math.sin(v * 30) * 3;
+  });
 
-  const showCook = useTransform(p, [0.26, 0.3, 0.44, 0.48], [0, 1, 1, 0]);
-  const showTickets = useTransform(p, [0.54, 0.58, 0.7, 0.74], [0, 1, 1, 0]);
-  const showSocial = useTransform(p, [0.8, 0.86, 1], [0, 1, 1]);
-  const steamY = useTransform(p, (v) => -10 - Math.sin(v * 60) * 12);
-  const ticketFan = useTransform(p, (v) => 14 + Math.sin(v * 45) * 8);
+  // Superman tilt while flying
+  const rotate = useTransform(p, (v) => {
+    if (!flying(v)) return Math.sin(v * 20) * 2;
+    const local =
+      v < 0.32 ? (v - 0.1) / 0.22 : v < 0.54 ? (v - 0.36) / 0.18 : (v - 0.58) / 0.18;
+    return -28 + Math.sin(local * Math.PI * 2) * 12;
+  });
+
+  // Arms: wave hello at start → Superman forward dive while flying → settle
+  const armL = useTransform(p, (v) => {
+    if (v < 0.1) return 22 + Math.sin(v * 70) * 20;
+    if (flying(v)) return -95 + Math.sin(v * 40) * 6;
+    if (v < 0.54) return -28 + Math.sin(v * 60) * 18; // cook stir
+    return -14;
+  });
+  const armR = useTransform(p, (v) => {
+    if (v < 0.1) return -28 + Math.sin(v * 80) * 34; // big wave
+    if (flying(v)) return -100 + Math.sin(v * 40 + 1) * 6;
+    return 12;
+  });
+  const legL = useTransform(p, (v) => (flying(v) ? 28 : 6 + Math.sin(v * 25) * 4));
+  const legR = useTransform(p, (v) => (flying(v) ? -8 : -4 + Math.sin(v * 25 + 1) * 4));
+  const earL = useTransform(p, (v) => (flying(v) ? -28 : -10 + Math.sin(v * 28) * 6));
+  const earR = useTransform(p, (v) => (flying(v) ? 28 : 10 + Math.sin(v * 28 + 0.7) * 6));
+  const tail = useTransform(p, (v) => (flying(v) ? Math.sin(v * 70) * 28 : Math.sin(v * 40) * 12));
+
+  const showCook = useTransform(p, [0.3, 0.34, 0.5, 0.54], [0, 1, 1, 0]);
+  const showTickets = useTransform(p, [0.52, 0.56, 0.68, 0.72], [0, 1, 1, 0]);
+  const showSocial = useTransform(p, [0.78, 0.84, 1], [0, 1, 1]);
+  const trailOpacity = useTransform(p, (v) => (flying(v) ? 0.55 : 0));
+  const steamY = useTransform(p, (v) => -10 - Math.sin(v * 55) * 12);
+  const ticketFan = useTransform(p, (v) => 12 + Math.sin(v * 40) * 7);
   const ticketFanNeg = useTransform(ticketFan, (v) => -v);
-  const shadowScale = useTransform(scale, (s) => 1.15 - (1 - s) * 0.6);
-  const shadowOpacity = useTransform(y, (yy) => 0.28 - Math.min(Math.abs(Number(yy)), 96) / 400);
+  const shadowOpacity = useTransform(p, (v) => (flying(v) ? 0.08 : 0.28));
 
   return (
     <motion.div
-      style={{ x, y: bodyY, scale, rotate }}
-      className="relative mx-auto h-[250px] w-[250px] md:h-[290px] md:w-[290px]"
+      style={{ x, y, scale, rotate }}
+      className={`relative h-[300px] w-[300px] md:h-[380px] md:w-[380px] ${className}`}
     >
+      {/* speed streaks while Superman-flying */}
+      <motion.div
+        style={{ opacity: trailOpacity }}
+        className="pointer-events-none absolute inset-0"
+        aria-hidden
+      >
+        <span className="absolute top-[18%] left-[8%] h-1 w-16 rounded-full bg-pink/50 blur-[1px]" />
+        <span className="absolute top-[38%] left-[2%] h-1 w-24 rounded-full bg-blue/40 blur-[1px]" />
+        <span className="absolute top-[58%] left-[12%] h-1 w-14 rounded-full bg-orange/45 blur-[1px]" />
+        <span className="absolute top-[28%] right-[6%] h-1 w-20 rounded-full bg-green/40 blur-[1px]" />
+      </motion.div>
+
       <svg viewBox="0 0 300 320" className="h-full w-full overflow-visible" aria-hidden>
         <defs>
           <radialGradient id="fawnFur" cx="35%" cy="30%" r="70%">
@@ -109,29 +155,28 @@ export function CafeGuide({ progress }: Props) {
             <stop offset="100%" stopColor={C.pink} stopOpacity="0" />
           </radialGradient>
           <filter id="fawnGlow" x="-35%" y="-25%" width="170%" height="170%">
-            <feDropShadow dx="0" dy="12" stdDeviation="10" floodColor="#ec407a" floodOpacity="0.2" />
+            <feDropShadow dx="0" dy="12" stdDeviation="10" floodColor="#ec407a" floodOpacity="0.22" />
           </filter>
         </defs>
 
         <motion.ellipse
           cx="150"
-          cy="292"
-          rx="70"
-          ry="12"
-          fill="rgba(0,0,0,0.35)"
-          style={{ scaleX: shadowScale, opacity: shadowOpacity }}
+          cy="298"
+          rx="72"
+          ry="11"
+          fill="rgba(0,0,0,0.4)"
+          style={{ opacity: shadowOpacity }}
         />
 
         <g filter="url(#fawnGlow)">
-          {/* back / hop paws */}
-          <motion.g style={{ rotate: pawFL }} transform="translate(108 218)">
+          <motion.g style={{ rotate: legL }} transform="translate(112 220)">
             <ellipse cx="0" cy="18" rx="11" ry="22" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
             <ellipse cx="0" cy="38" rx="13" ry="8" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
             <circle cx="-5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
             <circle cx="0" cy="40" r="2.2" fill={C.pink} opacity="0.7" />
             <circle cx="5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
           </motion.g>
-          <motion.g style={{ rotate: pawFR }} transform="translate(192 218)">
+          <motion.g style={{ rotate: legR }} transform="translate(188 220)">
             <ellipse cx="0" cy="18" rx="11" ry="22" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
             <ellipse cx="0" cy="38" rx="13" ry="8" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
             <circle cx="-5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
@@ -139,39 +184,34 @@ export function CafeGuide({ progress }: Props) {
             <circle cx="5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
           </motion.g>
 
-          {/* tail */}
-          <motion.g style={{ rotate: tail }} transform="translate(150 210)">
-            <ellipse cx="48" cy="10" rx="16" ry="10" fill={C.white} stroke={C.stroke} strokeWidth="2" />
-            <ellipse cx="52" cy="8" rx="7" ry="5" fill={C.pink} opacity="0.35" />
+          <motion.g style={{ rotate: tail }} transform="translate(150 212)">
+            <ellipse cx="50" cy="8" rx="16" ry="10" fill={C.white} stroke={C.stroke} strokeWidth="2" />
           </motion.g>
 
-          {/* body */}
           <g transform="translate(150 185)">
             <ellipse cx="0" cy="0" rx="58" ry="66" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2.4" />
             <ellipse cx="0" cy="10" rx="38" ry="42" fill="url(#fawnBelly)" />
-            {/* brand freckles */}
             <circle cx="-16" cy="6" r="4" fill={C.green} />
             <circle cx="0" cy="14" r="4" fill={C.pink} />
             <circle cx="16" cy="6" r="4" fill={C.orange} />
           </g>
 
-          {/* front paws / hands — more expressive */}
-          <motion.g style={{ rotate: waveL }} transform="translate(92 160)">
-            <ellipse cx="0" cy="24" rx="12" ry="26" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
-            <ellipse cx="0" cy="48" rx="14" ry="10" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
-            <circle cx="-5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
-            <circle cx="0" cy="50" r="2.4" fill={C.pink} opacity="0.75" />
-            <circle cx="5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
+          {/* hands — Superman stretch when flying */}
+          <motion.g style={{ rotate: armL }} transform="translate(94 155)">
+            <ellipse cx="0" cy="28" rx="12" ry="30" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="0" cy="56" rx="14" ry="11" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
+            <circle cx="-5" cy="56" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="0" cy="58" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="5" cy="56" r="2.4" fill={C.pink} opacity="0.75" />
           </motion.g>
-          <motion.g style={{ rotate: waveR }} transform="translate(208 158)">
-            <ellipse cx="0" cy="24" rx="12" ry="26" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
-            <ellipse cx="0" cy="48" rx="14" ry="10" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
-            <circle cx="-5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
-            <circle cx="0" cy="50" r="2.4" fill={C.pink} opacity="0.75" />
-            <circle cx="5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
+          <motion.g style={{ rotate: armR }} transform="translate(206 153)">
+            <ellipse cx="0" cy="28" rx="12" ry="30" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="0" cy="56" rx="14" ry="11" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
+            <circle cx="-5" cy="56" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="0" cy="58" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="5" cy="56" r="2.4" fill={C.pink} opacity="0.75" />
           </motion.g>
 
-          {/* head */}
           <g transform="translate(150 95)">
             <motion.g style={{ rotate: earL }} transform="translate(-28 -28)">
               <ellipse cx="0" cy="-18" rx="16" ry="28" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
@@ -181,7 +221,6 @@ export function CafeGuide({ progress }: Props) {
               <ellipse cx="0" cy="-18" rx="16" ry="28" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
               <ellipse cx="0" cy="-16" rx="8" ry="16" fill={C.pink} opacity="0.55" />
             </motion.g>
-            {/* tiny leaf antlers */}
             <path d="M-22 -42 Q-36 -70 -10 -60" fill="none" stroke={C.stroke} strokeWidth="2.2" strokeLinecap="round" />
             <path d="M22 -42 Q36 -70 10 -60" fill="none" stroke={C.stroke} strokeWidth="2.2" strokeLinecap="round" />
             <ellipse cx="-16" cy="-58" rx="6" ry="9" fill={C.green} transform="rotate(-30 -16 -58)" />
@@ -191,28 +230,22 @@ export function CafeGuide({ progress }: Props) {
             <ellipse cx="0" cy="10" rx="28" ry="22" fill="url(#fawnBelly)" opacity="0.85" />
             <circle cx="-22" cy="8" r="12" fill="url(#fawnCheek)" />
             <circle cx="22" cy="8" r="12" fill="url(#fawnCheek)" />
-            {/* eyes */}
             <ellipse cx="-15" cy="-4" rx="8" ry="10" fill={C.stroke} />
             <ellipse cx="15" cy="-4" rx="8" ry="10" fill={C.stroke} />
             <circle cx="-13" cy="-7" r="3" fill={C.white} />
             <circle cx="17" cy="-7" r="3" fill={C.white} />
-            {/* snout */}
             <ellipse cx="0" cy="16" rx="14" ry="11" fill={C.cream} stroke={C.stroke} strokeWidth="1.6" />
             <ellipse cx="0" cy="14" rx="6" ry="4.5" fill={C.nose} />
-            <path d="M0 18 V24" stroke={C.stroke} strokeWidth="1.6" />
             <path d="M-8 26 Q0 32 8 26" fill="none" stroke={C.stroke} strokeWidth="2.2" strokeLinecap="round" />
           </g>
 
-          {/* cooking */}
           <motion.g style={{ opacity: showCook }} transform="translate(70 205)">
             <ellipse cx="0" cy="0" rx="26" ry="8" fill="#2a2a2a" stroke={C.stroke} strokeWidth="2" />
             <path d="M26 0 H46" stroke={C.stroke} strokeWidth="3.2" strokeLinecap="round" />
             <motion.circle style={{ y: steamY }} cx="-6" cy="-14" r="4" fill={C.orange} opacity="0.6" />
             <motion.circle style={{ y: steamY }} cx="6" cy="-26" r="3.5" fill={C.pink} opacity="0.55" />
-            <motion.circle style={{ y: steamY }} cx="0" cy="-36" r="3" fill={C.blue} opacity="0.5" />
           </motion.g>
 
-          {/* tickets */}
           <motion.g style={{ opacity: showTickets }} transform="translate(150 168)">
             <motion.g style={{ rotate: ticketFanNeg }}>
               <Ticket color={C.pink} label="FOLK" x={-10} />
@@ -223,7 +256,6 @@ export function CafeGuide({ progress }: Props) {
             </motion.g>
           </motion.g>
 
-          {/* social */}
           <motion.g style={{ opacity: showSocial }}>
             <g transform="translate(228 118)">
               <rect x="-17" y="-17" width="34" height="34" rx="10" fill={C.pink} />
@@ -243,10 +275,6 @@ export function CafeGuide({ progress }: Props) {
       </svg>
     </motion.div>
   );
-}
-
-function nearHop(v: number) {
-  return [0.2, 0.48, 0.74].some((b) => Math.abs(v - b) < 0.05);
 }
 
 function Ticket({
