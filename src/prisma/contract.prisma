@@ -1,0 +1,27 @@
+// use prisma-8
+
+model Order {
+  id                String             @id @onCreate(uuid())
+  clerkUserId       String?
+  phone             String?
+  email             String?
+  ticketType        String
+  quantity          Int                @default(1)
+  amountPaise       Int
+  status            String             @default("pending")
+  cashfreeOrderId   String?            @unique
+  cashfreePaymentId String?
+  createdAt         DateTime           @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+}
+
+model Ticket {
+  id         String             @id @onCreate(uuid())
+  orderId    String
+  code       String             @unique
+  eventKey   String
+  holderName String?
+  checkedIn  Boolean            @default(false)
+  createdAt  DateTime           @default(now()) @onCreate(now())
+  updatedAt  temporal.UpdatedAt
+}
