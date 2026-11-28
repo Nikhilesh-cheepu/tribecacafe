@@ -293,3 +293,37 @@ body {
 .character-loop canvas {
   border-radius: 1.4rem;
 }
+
+/* Scroll experience — Apple-style scrub stage */
+.sx-pin {
+  touch-action: pan-y;
+}
+
+.sx-ticket {
+  will-change: transform, opacity;
+}
+
+.sx-crest,
+.sx-orb,
+.sx-copy {
+  will-change: transform, opacity, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-copy {
+    position: relative !important;
+    inset: auto !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    margin-bottom: 3rem;
+  }
+
+  .sx-crest {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    margin: 2rem auto;
+  }
+}
