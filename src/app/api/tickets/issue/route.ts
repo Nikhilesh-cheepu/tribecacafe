@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { makeTicketQrDataUrl, ticketVerifyUrl } from "@/lib/qr";
 import { issuePaidTicket } from "@/lib/tickets-db";
 import { selfSaveWhatsAppLink, ticketWhatsAppMessage } from "@/lib/whatsapp";
-import type { TicketOptionId } from "@/lib/tickets";
-
-function isTicketId(v: unknown): v is TicketOptionId {
-  return v === "folk" || v === "sundowner" || v === "weekend";
-}
+import { isTicketOptionId } from "@/lib/tickets";
 
 function normalizeWa(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -19,7 +15,7 @@ export async function POST(req: Request) {
   const ticketType = body?.ticketType;
   const wa = normalizeWa(String(body?.whatsapp || ""));
 
-  if (!isTicketId(ticketType) || !wa) {
+  if (!isTicketOptionId(ticketType) || !wa) {
     return NextResponse.json({ error: "Need ticket + valid WhatsApp number" }, { status: 400 });
   }
 

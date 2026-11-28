@@ -19,7 +19,7 @@ const body = Nunito({
 export const metadata: Metadata = {
   title: "Tribeca Cafe",
   description:
-    "Tribeca Cafe · Kompally. Website cooking — follow us on Instagram, find us on Maps.",
+    "Tribeca Cafe · Kompally. We’re still cooking our website — follow us on Instagram, find us on Maps.",
   icons: {
     icon: [{ url: "/icon.png", type: "image/png" }],
     apple: [{ url: "/apple-icon.png", type: "image/png" }],

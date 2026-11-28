@@ -1,0 +1,212 @@
+"use client";
+
+import { Show, SignInButton, useAuth } from "@clerk/nextjs";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { TicketsSwipe } from "./TicketsSwipe";
+
+type TicketRow = {
+  kind: "ticket" | "pending" | "rejected";
+  orderId: string;
+  code: string | null;
+  eventLabel: string;
+  checkedIn: boolean;
+  qrDataUrl: string | null;
+  ticketPageUrl: string | null;
+  status: string;
+  amount: number;
+};
+
+type Tab = "book" | "mine";
+
+function TicketCard({ t }: { t: TicketRow }) {
+  const paymentPending = t.status === "pay_at_venue" || t.status === "pending";
+  const badge = t.checkedIn
+    ? { label: "Used", className: "bg-orange text-black" }
+    : paymentPending
+      ? { label: "Payment pending", className: "bg-blue text-white" }
+      : { label: "Paid", className: "bg-green text-black" };
+
+  return (
+    <article className="rounded-[1.25rem] border border-line bg-bg-2 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-display text-xl uppercase text-ink">{t.eventLabel}</h3>
+          {t.code ? <p className="mt-1 font-mono text-[11px] text-muted">{t.code}</p> : null}
+          <p className="mt-1 text-sm font-bold text-muted">₹{t.amount}</p>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${badge.className}`}>
+          {badge.label}
+        </span>
+      </div>
+      {paymentPending && !t.checkedIn ? (
+        <p className="mt-2 text-xs font-bold text-muted">Pay at venue</p>
+      ) : null}
+      {t.qrDataUrl ? (
+        <div className="mx-auto mt-3 w-fit rounded-xl bg-white p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={t.qrDataUrl} alt={t.code || "ticket"} className="h-32 w-32" />
+        </div>
+      ) : null}
+      {t.ticketPageUrl ? (
+        <Link href={t.ticketPageUrl} className="mt-2 block text-center text-xs font-bold text-pink">
+          Open ticket →
+        </Link>
+      ) : null}
+    </article>
+  );
+}
+
+function HubInner() {
+  const params = useSearchParams();
+  const booked = params.get("booked") === "1";
+  const { isSignedIn } = useAuth();
+  const [tab, setTab] = useState<Tab>(
+    booked || params.get("tab") === "mine" || params.get("tab") === "upcoming"
+      ? "mine"
+      : "book",
+  );
+  const [tickets, setTickets] = useState<TicketRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (booked || params.get("tab") === "mine" || params.get("tab") === "upcoming") {
+      setTab("mine");
+    }
+  }, [params, booked]);
+
+  useEffect(() => {
+    if (tab !== "mine" || !isSignedIn) {
+      if (!isSignedIn) setTickets([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/tickets/mine");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load");
+        if (!cancelled) setTickets(data.tickets || []);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, isSignedIn]);
+
+  const { upcoming, past } = useMemo(() => {
+    const up: TicketRow[] = [];
+    const pa: TicketRow[] = [];
+    for (const t of tickets) {
+      if (t.kind !== "ticket") {
+        up.push(t);
+        continue;
+      }
+      if (t.checkedIn) pa.push(t);
+      else up.push(t);
+    }
+    return { upcoming: up, past: pa };
+  }, [tickets]);
+
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pt-24 pb-8">
+      <div className="flex rounded-full border border-line bg-bg-2 p-1">
+        {(
+          [
+            { id: "book" as const, label: "Book" },
+            { id: "mine" as const, label: "My tickets" },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`flex-1 rounded-full px-3 py-2.5 text-xs font-extrabold transition ${
+              tab === t.id ? "bg-green text-black" : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "book" ? (
+        <div className="mt-4">
+          <TicketsSwipe embedded />
+        </div>
+      ) : (
+        <div className="mt-5 space-y-6">
+          {booked ? (
+            <p className="rounded-2xl border border-blue/35 bg-blue/10 px-4 py-3 text-sm font-semibold text-blue">
+              Saved. Payment pending — pay at Tribeca when you arrive.
+            </p>
+          ) : null}
+
+          <Show when="signed-out">
+            <div className="rounded-[1.25rem] border border-line bg-bg-2 p-6 text-center">
+              <p className="text-sm font-semibold text-muted">Login to see your tickets</p>
+              <SignInButton mode="modal">
+                <button
+                  type="button"
+                  className="mt-4 rounded-full bg-pink px-5 py-2.5 text-sm font-extrabold text-white"
+                >
+                  Login
+                </button>
+              </SignInButton>
+            </div>
+          </Show>
+
+          <Show when="signed-in">
+            {loading ? <p className="text-sm text-muted">Loading…</p> : null}
+            {error ? <p className="text-sm font-semibold text-red">{error}</p> : null}
+
+            {!loading && !error ? (
+              <>
+                <div>
+                  <p className="text-[10px] font-extrabold tracking-[0.28em] text-green uppercase">
+                    Upcoming
+                  </p>
+                  <div className="mt-3 space-y-3">
+                    {upcoming.length === 0 ? (
+                      <p className="text-sm font-semibold text-muted">No upcoming tickets</p>
+                    ) : (
+                      upcoming.map((t) => <TicketCard key={t.code || t.orderId} t={t} />)
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold tracking-[0.28em] text-muted uppercase">
+                    Past
+                  </p>
+                  <div className="mt-3 space-y-3">
+                    {past.length === 0 ? (
+                      <p className="text-sm font-semibold text-muted">No past tickets</p>
+                    ) : (
+                      past.map((t) => <TicketCard key={t.code || t.orderId} t={t} />)
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </Show>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TicketsHub() {
+  return (
+    <Suspense fallback={<div className="px-4 pt-28 text-muted">Loading…</div>}>
+      <HubInner />
+    </Suspense>
+  );
+}

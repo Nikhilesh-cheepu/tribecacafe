@@ -5,9 +5,8 @@ import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { brand } from "@/lib/brand";
 import { makeTicketQrDataUrl } from "@/lib/qr";
-import { findTicketByCode } from "@/lib/tickets-db";
+import { findTicketByCode, findTicketWithOrder } from "@/lib/tickets-db";
 import { ticketLabel, type TicketOptionId } from "@/lib/tickets";
-import { selfSaveWhatsAppLink, ticketWhatsAppMessage } from "@/lib/whatsapp";
 
 async function TicketBody({
   params,
@@ -18,20 +17,13 @@ async function TicketBody({
   const ticket = await findTicketByCode(code);
   if (!ticket) notFound();
 
+  const withOrder = await findTicketWithOrder(code);
+  const paymentPending =
+    withOrder?.order?.status === "pay_at_venue" ||
+    withOrder?.order?.status === "pending";
+
   const qrDataUrl = await makeTicketQrDataUrl(ticket.qrPayload);
   const eventLabel = ticketLabel(ticket.eventKey as TicketOptionId);
-  const ticketPageUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/ticket/${code}`;
-  const waLink = ticket.whatsapp
-    ? selfSaveWhatsAppLink(
-        ticket.whatsapp,
-        ticketWhatsAppMessage({
-          name: "Guest",
-          code,
-          eventLabel,
-          ticketPageUrl,
-        }),
-      )
-    : null;
 
   return (
     <div className="mx-auto max-w-md px-4 pt-24 pb-16 text-center">
@@ -48,6 +40,10 @@ async function TicketBody({
       <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">{eventLabel}</h1>
       <p className="mt-2 text-sm font-semibold text-muted">Code · {ticket.code}</p>
 
+      {paymentPending && !ticket.checkedIn ? (
+        <p className="mt-3 text-sm font-bold text-blue">Payment pending · pay at venue</p>
+      ) : null}
+
       <div className="mx-auto mt-8 inline-block rounded-[1.5rem] border border-line bg-white p-4 shadow-[var(--shadow)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qrDataUrl} alt={`QR ${ticket.code}`} className="h-56 w-56" />
@@ -59,18 +55,10 @@ async function TicketBody({
         <p className="mt-4 text-sm font-semibold text-muted">Show this at Tribeca entry</p>
       )}
 
-      {waLink ? (
-        <a
-          href={waLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-8 inline-flex w-full items-center justify-center rounded-full bg-green px-6 py-3.5 text-sm font-extrabold text-black transition hover:bg-orange"
-        >
-          Save to WhatsApp
-        </a>
-      ) : null}
-
-      <Link href="/tickets" className="mt-4 block text-sm font-bold text-muted hover:text-ink">
+      <Link href="/tickets?tab=upcoming" className="mt-8 block text-sm font-bold text-pink">
+        Tickets →
+      </Link>
+      <Link href="/tickets" className="mt-3 block text-sm font-bold text-muted hover:text-ink">
         ← Tickets
       </Link>
     </div>
@@ -85,7 +73,7 @@ export default function TicketPage({
   return (
     <main className="min-h-[100svh] bg-bg">
       <Nav />
-      <Suspense fallback={<div className="p-10 text-center text-muted">Loading ticket…</div>}>
+      <Suspense fallback={<div className="p-10 text-muted">Loading…</div>}>
         <TicketBody params={params} />
       </Suspense>
     </main>

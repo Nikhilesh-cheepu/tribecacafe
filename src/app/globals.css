@@ -53,6 +53,8 @@ body {
 
 .font-display {
   font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 .kinetic-gradient-text {
@@ -294,8 +296,158 @@ body {
   border-radius: 1.4rem;
 }
 
-/* Hello buddy loop */
-@keyframes hello-bob {
+@keyframes buddy-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes buddy-wave {
+  0%,
+  100% {
+    transform: rotate(8deg);
+  }
+  50% {
+    transform: rotate(-46deg);
+  }
+}
+
+@keyframes buddy-stir {
+  0%,
+  100% {
+    transform: rotate(8deg);
+  }
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+
+@keyframes buddy-pan {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes buddy-steam {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-14px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes buddy-hat {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes buddy-tickets {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(5deg) translateY(-4px);
+  }
+}
+
+@keyframes buddy-phone {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-3px);
+  }
+}
+
+@keyframes buddy-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleX(0.85);
+    opacity: 0.22;
+  }
+}
+
+.buddy-float {
+  animation: buddy-float 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+}
+
+.buddy-wave {
+  animation: buddy-wave 1s ease-in-out infinite;
+  transform-box: fill-box;
+}
+
+.buddy-stir {
+  animation: buddy-stir 0.85s ease-in-out infinite;
+  transform-box: fill-box;
+}
+
+.buddy-pan {
+  animation: buddy-pan 0.85s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 40px 186px;
+}
+
+.buddy-steam {
+  animation: buddy-steam 1.45s ease-in-out infinite;
+}
+
+.buddy-steam-d {
+  animation-delay: 0.2s;
+}
+
+.buddy-steam-d2 {
+  animation-delay: 0.45s;
+}
+
+.buddy-hat {
+  animation: buddy-hat 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 100px 36px;
+}
+
+.buddy-tickets {
+  animation: buddy-tickets 1.7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 55px 170px;
+}
+
+.buddy-phone {
+  animation: buddy-phone 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 145px 140px;
+}
+
+.buddy-shadow {
+  animation: buddy-shadow 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 100px 228px;
+}
+
+@keyframes deer-bob {
   0%,
   100% {
     transform: translateY(0);
@@ -305,17 +457,69 @@ body {
   }
 }
 
-@keyframes hello-wave {
+@keyframes deer-cook-bob {
   0%,
   100% {
-    transform: rotate(12deg);
+    transform: translateY(0) rotate(0deg);
   }
   50% {
-    transform: rotate(-38deg);
+    transform: translateY(-4px) rotate(-1.5deg);
   }
 }
 
-@keyframes hello-hi {
+@keyframes deer-ticket-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes deer-wave {
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+  50% {
+    transform: rotate(-48deg);
+  }
+}
+
+@keyframes deer-stir {
+  0%,
+  100% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+
+@keyframes deer-pan-rock {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes deer-steam {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-12px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes deer-hi {
   0%,
   100% {
     transform: translateY(0) scale(1);
@@ -325,31 +529,107 @@ body {
   }
 }
 
-.hello-bob {
-  animation: hello-bob 2.8s ease-in-out infinite;
+@keyframes deer-hat-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes deer-hold-tickets {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-3px);
+  }
+}
+
+.deer-bob {
+  animation: deer-bob 2.6s ease-in-out infinite;
   transform-box: fill-box;
 }
 
-.hello-arm-r {
-  animation: hello-wave 1.1s ease-in-out infinite;
+.deer-cook-bob {
+  animation: deer-cook-bob 2.2s ease-in-out infinite;
   transform-box: fill-box;
 }
 
-.hello-arm-l {
-  animation: hello-bob 2.4s ease-in-out infinite;
-  animation-delay: 0.2s;
+.deer-ticket-bob {
+  animation: deer-ticket-bob 2.4s ease-in-out infinite;
   transform-box: fill-box;
 }
 
-.hello-hi {
-  animation: hello-hi 1.2s ease-in-out infinite;
+.deer-arm-wave {
+  animation: deer-wave 1s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 152px 132px;
+}
+
+.deer-stir {
+  animation: deer-stir 0.85s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 68px 135px;
+}
+
+.deer-pan {
+  animation: deer-pan-rock 0.85s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 52px 196px;
+}
+
+.deer-steam {
+  animation: deer-steam 1.5s ease-in-out infinite;
+}
+
+.deer-steam-2 {
+  animation-delay: 0.25s;
+}
+
+.deer-steam-3 {
+  animation-delay: 0.5s;
+}
+
+.deer-hi {
+  animation: deer-hi 1.15s ease-in-out infinite;
+}
+
+.deer-hat-wiggle {
+  animation: deer-hat-wiggle 2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 110px 40px;
+}
+
+.deer-hold-tickets {
+  animation: deer-hold-tickets 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 56px 188px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hello-bob,
-  .hello-arm-r,
-  .hello-arm-l,
-  .hello-hi {
+  .buddy-float,
+  .buddy-wave,
+  .buddy-stir,
+  .buddy-pan,
+  .buddy-steam,
+  .buddy-hat,
+  .buddy-tickets,
+  .buddy-phone,
+  .buddy-shadow,
+  .deer-bob,
+  .deer-cook-bob,
+  .deer-ticket-bob,
+  .deer-arm-wave,
+  .deer-stir,
+  .deer-pan,
+  .deer-steam,
+  .deer-hi,
+  .deer-hat-wiggle,
+  .deer-hold-tickets {
     animation: none;
   }
 }

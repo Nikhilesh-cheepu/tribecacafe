@@ -18,18 +18,7 @@ type TicketInfo = {
   checkedIn?: boolean;
   paymentStatus?: string;
   amountDue?: number;
-  needsVenuePayment?: boolean;
-};
-
-type PendingOrder = {
-  id: string;
-  eventLabel: string;
-  amount: number;
-  whatsapp?: string | null;
-  utr?: string | null;
-  paymentProofUrl?: string | null;
-  paymentNote?: string | null;
-  createdAt: string;
+  paymentPending?: boolean;
 };
 
 function AdminInner() {
@@ -41,18 +30,6 @@ function AdminInner() {
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  const [pending, setPending] = useState<PendingOrder[]>([]);
-  const [pendingMsg, setPendingMsg] = useState<string | null>(null);
-
-  const loadPending = useCallback(async () => {
-    try {
-      const res = await fetch("/api/admin/orders");
-      const data = await res.json();
-      if (res.ok) setPending(data.orders || []);
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const lookup = useCallback(async (raw: string) => {
     const next = parseTicketCodeFromScan(raw);
@@ -69,6 +46,9 @@ function AdminInner() {
         return;
       }
       setInfo(data);
+      if (data.paymentPending && !data.checkedIn) {
+        setMsg(`Payment pending · ₹${data.amountDue ?? "—"} — collect at door`);
+      }
     } finally {
       setLoading(false);
     }
@@ -79,11 +59,7 @@ function AdminInner() {
     if (q) void lookup(q);
   }, [params, lookup]);
 
-  useEffect(() => {
-    if (admin) void loadPending();
-  }, [admin, loadPending]);
-
-  async function checkIn(collectPayment = false) {
+  async function markPaid() {
     if (!code.trim()) return;
     setLoading(true);
     setMsg(null);
@@ -91,21 +67,17 @@ function AdminInner() {
       const res = await fetch("/api/admin/checkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim(), collectPayment }),
+        body: JSON.stringify({ code: code.trim(), action: "mark_paid" }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setMsg(data.error || "Check-in failed");
+        setMsg(data.error || "Could not mark paid");
         return;
       }
-      setMsg(
-        collectPayment
-          ? `Collected ₹${data.collected ?? ""} · checked in · ${data.eventLabel}`
-          : `Checked in · ${data.eventLabel}`,
-      );
+      setMsg(`Payment done · ₹${data.amount ?? ""}`);
       setInfo((prev) =>
         prev
-          ? { ...prev, checkedIn: true, needsVenuePayment: false, paymentStatus: "paid" }
+          ? { ...prev, paymentPending: false, paymentStatus: "paid" }
           : prev,
       );
     } finally {
@@ -113,26 +85,34 @@ function AdminInner() {
     }
   }
 
-  async function reviewOrder(orderId: string, action: "approve" | "reject") {
-    setPendingMsg(null);
+  async function checkIn() {
+    if (!code.trim()) return;
     setLoading(true);
+    setMsg(null);
     try {
-      const res = await fetch("/api/admin/orders", {
+      const res = await fetch("/api/admin/checkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, action }),
+        body: JSON.stringify({ code: code.trim(), action: "checkin" }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setPendingMsg(data.error || "Failed");
+        setMsg(data.error || "Check-in failed");
+        if (data.paymentPending) {
+          setInfo((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  paymentPending: true,
+                  amountDue: data.amountDue ?? prev.amountDue,
+                }
+              : prev,
+          );
+        }
         return;
       }
-      setPendingMsg(
-        action === "approve"
-          ? `Approved · ticket ${data.codes?.[0] || "issued"}`
-          : "Marked as needs help",
-      );
-      await loadPending();
+      setMsg(`Checked in · ${data.eventLabel}`);
+      setInfo((prev) => (prev ? { ...prev, checkedIn: true } : prev));
     } finally {
       setLoading(false);
     }
@@ -155,18 +135,21 @@ function AdminInner() {
           <Image src={brand.logoWhite} alt="" width={64} height={96} className="mx-auto h-14 w-auto" />
           <h1 className="font-display mt-6 text-3xl text-ink">Admin only</h1>
           <p className="mt-3 text-sm font-semibold text-muted">
-            Your account is not an entry admin. Guests use My tickets.
+            Guests use My tickets.
           </p>
           <Link
-            href="/my-tickets"
+            href="/tickets"
             className="mt-8 inline-flex rounded-full bg-pink px-6 py-3 text-sm font-extrabold text-white"
           >
-            Go to My tickets
+            Go to Tickets
           </Link>
         </div>
       </main>
     );
   }
+
+  const pending = Boolean(info?.paymentPending && !info.checkedIn);
+  const ready = Boolean(info && !info.checkedIn && !info.paymentPending);
 
   return (
     <main className="min-h-[100svh] bg-bg">
@@ -174,64 +157,14 @@ function AdminInner() {
       <div className="mx-auto max-w-md px-4 pt-24 pb-16">
         <Image src={brand.logoWhite} alt="" width={64} height={96} className="h-14 w-auto" />
         <p className="mt-6 text-[11px] font-bold tracking-[0.22em] text-blue uppercase">
-          Admin panel
+          Door
         </p>
-        <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">Scan & approve</h1>
+        <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">Scan tickets</h1>
         <p className="mt-2 text-sm font-semibold text-muted">
-          Approve UPI payments, then scan entry QRs at the door.
+          Mark payment done, then check in.
         </p>
 
-        <section className="mt-8">
-          <h2 className="font-display text-xl text-ink">Pending UPI payments</h2>
-          {pending.length === 0 ? (
-            <p className="mt-3 text-sm font-semibold text-muted">No payments waiting.</p>
-          ) : (
-            <div className="mt-4 space-y-4">
-              {pending.map((o) => (
-                <article key={o.id} className="rounded-[1.25rem] border border-line bg-bg-2 p-4">
-                  <p className="font-display text-xl text-ink">{o.eventLabel}</p>
-                  <p className="mt-1 text-sm font-bold text-muted">₹{o.amount}</p>
-                  <p className="mt-2 font-mono text-xs text-ink">UTR · {o.utr || "—"}</p>
-                  {o.whatsapp ? (
-                    <p className="mt-1 text-sm text-muted">WA · {o.whatsapp}</p>
-                  ) : null}
-                  {o.paymentProofUrl ? (
-                    <a
-                      href={o.paymentProofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-block text-sm font-bold text-pink"
-                    >
-                      Open screenshot →
-                    </a>
-                  ) : null}
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void reviewOrder(o.id, "approve")}
-                      className="flex-1 rounded-full bg-green px-3 py-2.5 text-xs font-extrabold text-black disabled:opacity-40"
-                    >
-                      Approve & issue QR
-                    </button>
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void reviewOrder(o.id, "reject")}
-                      className="rounded-full border border-line px-3 py-2.5 text-xs font-bold text-muted disabled:opacity-40"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-          {pendingMsg ? <p className="mt-3 text-sm font-bold text-pink">{pendingMsg}</p> : null}
-        </section>
-
-        <h2 className="font-display mt-10 text-xl text-ink">Door scan</h2>
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-8">
           <QrScanner onScan={(c) => void lookup(c)} />
         </motion.div>
 
@@ -240,7 +173,7 @@ function AdminInner() {
           onClick={() => setManualOpen((v) => !v)}
           className="mt-4 w-full text-left text-sm font-bold text-orange"
         >
-          {manualOpen ? "Hide manual code" : "Scanner not working? Enter code"}
+          {manualOpen ? "Hide manual code" : "Enter code manually"}
         </button>
 
         {manualOpen ? (
@@ -257,7 +190,7 @@ function AdminInner() {
               disabled={loading || !code.trim()}
               className="w-full rounded-full border border-line px-4 py-3 text-sm font-bold text-ink disabled:opacity-40"
             >
-              Verify code
+              Look up
             </button>
           </div>
         ) : null}
@@ -267,24 +200,39 @@ function AdminInner() {
             <p className="font-display text-2xl text-ink">{info.eventLabel}</p>
             <p className="mt-1 font-mono text-sm text-muted">{info.code}</p>
             {info.whatsapp ? <p className="mt-2 text-sm text-muted">WA · {info.whatsapp}</p> : null}
-            <p className={`mt-3 text-sm font-bold ${info.checkedIn ? "text-orange" : "text-green"}`}>
+            <p
+              className={`mt-3 text-sm font-bold ${
+                info.checkedIn ? "text-orange" : pending ? "text-blue" : "text-green"
+              }`}
+            >
               {info.checkedIn
                 ? "Already checked in"
-                : info.needsVenuePayment
-                  ? `Pay at venue · ₹${info.amountDue ?? "—"} due`
-                  : "Paid · ready to enter"}
+                : pending
+                  ? `Payment pending · ₹${info.amountDue ?? "—"}`
+                  : "Paid · ready"}
             </p>
+
             {!info.checkedIn ? (
-              <button
-                type="button"
-                onClick={() => void checkIn(Boolean(info.needsVenuePayment))}
-                disabled={loading}
-                className="mt-4 w-full rounded-full bg-green px-4 py-3 text-sm font-extrabold text-black disabled:opacity-40"
-              >
-                {info.needsVenuePayment
-                  ? `Collect ₹${info.amountDue ?? ""} & check in`
-                  : "Check in guest"}
-              </button>
+              <div className="mt-4 space-y-2">
+                {pending ? (
+                  <button
+                    type="button"
+                    onClick={() => void markPaid()}
+                    disabled={loading}
+                    className="w-full rounded-full bg-blue px-4 py-3 text-sm font-extrabold text-white disabled:opacity-40"
+                  >
+                    Mark payment done
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => void checkIn()}
+                  disabled={loading || pending}
+                  className="w-full rounded-full bg-green px-4 py-3 text-sm font-extrabold text-black disabled:opacity-40"
+                >
+                  {ready ? "Check in guest" : "Check in (after payment)"}
+                </button>
+              </div>
             ) : null}
           </div>
         ) : null}

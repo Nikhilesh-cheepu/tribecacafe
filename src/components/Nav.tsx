@@ -26,12 +26,6 @@ function AuthControls() {
         </SignInButton>
       </Show>
       <Show when="signed-in">
-        <Link
-          href="/my-tickets"
-          className="rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide text-muted transition hover:text-ink"
-        >
-          My tickets
-        </Link>
         {admin ? (
           <Link
             href="/admin"
@@ -47,8 +41,8 @@ function AuthControls() {
         >
           <UserButton.MenuItems>
             <UserButton.Link
-              label="My tickets"
-              href="/my-tickets"
+              label="Tickets"
+              href="/tickets"
               labelIcon={<span aria-hidden>■</span>}
             />
             {admin ? (
@@ -67,7 +61,11 @@ function AuthControls() {
 
 function NavInner() {
   const path = usePathname();
-  const onTickets = path.startsWith("/tickets") || path.startsWith("/checkout");
+  const onTickets =
+    path.startsWith("/tickets") ||
+    path.startsWith("/checkout") ||
+    path.startsWith("/my-tickets") ||
+    path.startsWith("/ticket");
 
   return (
     <motion.header
@@ -95,7 +93,7 @@ function NavInner() {
             href="/tickets"
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition ${
               onTickets
-                ? "bg-pink text-white"
+                ? "bg-green text-black"
                 : "bg-green/20 text-green hover:bg-green hover:text-black"
             }`}
           >

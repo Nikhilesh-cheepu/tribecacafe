@@ -1,11 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
-import {
-  checkInTicket,
-  findTicketWithOrder,
-  markPaidAndCheckIn,
-} from "@/lib/tickets-db";
+import { checkInTicket, findTicketWithOrder, markPaymentDone } from "@/lib/tickets-db";
 import { ticketLabel, type TicketOptionId } from "@/lib/tickets";
 
 async function requireAdmin() {
@@ -32,6 +28,7 @@ export async function GET(req: Request) {
   const { ticket, order } = row;
   const paymentStatus = order?.status || "unknown";
   const amountDue = (order?.amountPaise ?? 0) / 100;
+  const paymentPending = paymentStatus !== "paid";
 
   return NextResponse.json({
     code: ticket.code,
@@ -42,7 +39,7 @@ export async function GET(req: Request) {
     checkedInAt: ticket.checkedInAt,
     paymentStatus,
     amountDue,
-    needsVenuePayment: paymentStatus === "pay_at_venue" || paymentStatus === "pending_review",
+    paymentPending,
   });
 }
 
@@ -52,18 +49,15 @@ export async function POST(req: Request) {
   }
   const body = await req.json().catch(() => null);
   const code = String(body?.code || "").trim();
-  const collectPayment = Boolean(body?.collectPayment);
+  const action = String(body?.action || "checkin");
   if (!code) return NextResponse.json({ error: "Missing code" }, { status: 400 });
 
-  if (collectPayment) {
-    const result = await markPaidAndCheckIn(code);
+  if (action === "mark_paid") {
+    const result = await markPaymentDone(code);
     if (!result.ok) return NextResponse.json(result, { status: 409 });
     return NextResponse.json({
-      ok: true,
-      code: result.ticket.code,
-      eventLabel: result.eventLabel,
-      whatsapp: result.ticket.whatsapp,
-      collected: result.amount,
+      action: "mark_paid",
+      ...result,
     });
   }
 
@@ -74,6 +68,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: true,
+    action: "checkin",
     code: result.ticket.code,
     eventLabel: ticketLabel(result.ticket.eventKey as TicketOptionId),
     whatsapp: result.ticket.whatsapp,

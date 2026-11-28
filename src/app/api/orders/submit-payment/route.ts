@@ -2,11 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { createPendingUpiOrder } from "@/lib/tickets-db";
-import type { TicketOptionId } from "@/lib/tickets";
-
-function isTicketId(v: unknown): v is TicketOptionId {
-  return v === "folk" || v === "sundowner" || v === "weekend";
-}
+import { isTicketOptionId } from "@/lib/tickets";
 
 function normalizeWa(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -33,7 +29,7 @@ export async function POST(req: Request) {
   const note = String(form.get("note") || "").trim() || null;
   const file = form.get("proof");
 
-  if (!isTicketId(ticketType) || !wa) {
+  if (!isTicketOptionId(ticketType) || !wa) {
     return NextResponse.json({ error: "Need ticket + valid WhatsApp" }, { status: 400 });
   }
   if (utr.length < 6) {

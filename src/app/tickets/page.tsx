@@ -1,16 +1,16 @@
 import { Nav } from "@/components/Nav";
-import { TicketsSwipe } from "@/components/TicketsSwipe";
+import { TicketsHub } from "@/components/TicketsHub";
 
 export const metadata = {
   title: "Tickets · Tribeca Cafe",
-  description: "Folk Night & Sundowner tickets — swipe, book, add both nights.",
+  description: "Book nights, see upcoming QRs, and past tickets — pay at the venue.",
 };
 
 export default function TicketsPage() {
   return (
     <main className="relative min-h-[100svh] bg-bg">
       <Nav />
-      <TicketsSwipe />
+      <TicketsHub />
     </main>
   );
 }

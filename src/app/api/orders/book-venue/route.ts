@@ -1,13 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { makeTicketQrDataUrl, ticketVerifyUrl } from "@/lib/qr";
 import { createVenueBooking } from "@/lib/tickets-db";
-import { selfSaveWhatsAppLink, ticketWhatsAppMessage } from "@/lib/whatsapp";
-import type { TicketOptionId } from "@/lib/tickets";
-
-function isTicketId(v: unknown): v is TicketOptionId {
-  return v === "folk" || v === "sundowner" || v === "weekend";
-}
+import { isTicketOptionId } from "@/lib/tickets";
 
 function normalizeWa(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -25,9 +19,9 @@ export async function POST(req: Request) {
   const ticketType = body?.ticketType;
   const wa = normalizeWa(String(body?.whatsapp || body?.phone || ""));
 
-  if (!isTicketId(ticketType) || !wa) {
+  if (!isTicketOptionId(ticketType) || !wa) {
     return NextResponse.json(
-      { error: "Need ticket + valid phone / WhatsApp number" },
+      { error: "Need ticket + WhatsApp number" },
       { status: 400 },
     );
   }
@@ -40,24 +34,14 @@ export async function POST(req: Request) {
       quantity: Number(body?.quantity ?? 1) || 1,
     });
 
-    const code = booked.codes[0];
-    const ticketPageUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/ticket/${code}`;
-    const qrDataUrl = await makeTicketQrDataUrl(ticketVerifyUrl(code));
-    const message = ticketWhatsAppMessage({
-      name: "Guest",
-      code,
-      eventLabel: booked.eventLabel,
-      ticketPageUrl,
-    });
-    const waLink = selfSaveWhatsAppLink(wa, message);
-
     return NextResponse.json({
-      ...booked,
-      code,
-      qrDataUrl,
-      ticketPageUrl,
-      waLink,
-      message: "Booked · pay at Tribeca Cafe. Status in My tickets.",
+      orderId: booked.orderId,
+      code: booked.codes[0],
+      codes: booked.codes,
+      eventLabel: booked.eventLabel,
+      amount: booked.amount,
+      status: booked.status,
+      message: "Saved. Pay at venue — status in My tickets.",
     });
   } catch (e) {
     console.error("[book-venue]", e);
