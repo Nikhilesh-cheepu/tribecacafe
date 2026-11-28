@@ -18,6 +18,10 @@ const body = Nunito({
 export const metadata: Metadata = {
   title: "Tribeca Cafe",
   description: "Tribeca Cafe · Kompally. Folk Night & Sundowner tickets.",
+  icons: {
+    icon: [{ url: "/icon.png", type: "image/png" }],
+    apple: [{ url: "/apple-icon.png", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
