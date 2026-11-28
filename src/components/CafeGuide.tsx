@@ -1,191 +1,252 @@
 "use client";
 
-import { motion, useTransform, type MotionValue } from "framer-motion";
+import { motion, useSpring, useTransform, type MotionValue } from "framer-motion";
 
 type Props = {
   progress: MotionValue<number>;
 };
 
 const C = {
-  ink: "#101010",
-  stroke: "#ffffff",
-  cream: "#F4EEE4",
+  fur: "#C4783A",
+  furDeep: "#8B4E22",
+  furLight: "#E8B07A",
+  belly: "#F3E0C8",
+  stroke: "#3A2212",
+  nose: "#2A1810",
+  cream: "#FFF6EA",
   green: "#7CB342",
   pink: "#EC407A",
   blue: "#42A5F5",
   orange: "#FFA726",
-  shade: "#1c1c1c",
+  white: "#FFFFFF",
 };
 
-/** Scroll-scrubbed Tribeca guide — hops between story beats */
+/**
+ * Cute cafe fawn — hops out & lands back in the same spot each beat.
+ * Progress is spring-smoothed so finger scroll feels keyed.
+ */
 export function CafeGuide({ progress }: Props) {
+  const p = useSpring(progress, { stiffness: 90, damping: 22, mass: 0.55 });
+
+  // Leave center → arc → return to SAME place (0) every beat
   const x = useTransform(
-    progress,
-    [0, 0.22, 0.28, 0.48, 0.54, 0.72, 0.78, 1],
-    [0, 0, 36, 36, -28, -28, 18, 18],
+    p,
+    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
+    [0, 0, 78, 0, 0, 0, -78, 0, 0, 0, 64, 0, 0, 0],
   );
   const y = useTransform(
-    progress,
-    [0, 0.22, 0.25, 0.28, 0.48, 0.51, 0.54, 0.72, 0.75, 0.78, 1],
-    [0, 0, -42, 0, 0, -42, 0, 0, -42, 0, 0],
+    p,
+    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
+    [0, 0, -96, 0, 0, 0, -96, 0, 0, 0, -96, 0, 0, 0],
   );
   const scale = useTransform(
-    progress,
-    [0, 0.24, 0.26, 0.5, 0.52, 0.74, 0.76, 1],
-    [1, 1, 1.06, 1, 1.06, 1, 1.06, 1],
+    p,
+    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
+    [1, 1, 0.68, 1, 1, 1, 0.68, 1, 1, 1, 0.68, 1, 1, 1],
   );
   const rotate = useTransform(
-    progress,
-    [0, 0.24, 0.28, 0.5, 0.54, 0.74, 0.78, 1],
-    [0, 0, -6, 0, 8, 0, -4, 0],
+    p,
+    [0, 0.16, 0.2, 0.24, 0.28, 0.44, 0.48, 0.52, 0.56, 0.7, 0.74, 0.78, 0.82, 1],
+    [0, 0, 18, 0, 0, 0, -18, 0, 0, 0, 14, 0, 0, 0],
   );
 
-  const wave = useTransform(progress, (p) => {
-    if (p > 0.2) return -8;
-    return Math.sin(p * 80) * 26 - 10;
+  const idle = useTransform(p, (v) => Math.sin(v * Math.PI * 14) * 5);
+  const bodyY = useTransform([y, idle], ([yy, ii]) => Number(yy) + Number(ii));
+
+  const waveR = useTransform(p, (v) => {
+    if (v < 0.16) return -20 + Math.sin(v * 90) * 32;
+    if (v > 0.28 && v < 0.44) return 12 + Math.sin(v * 70) * 10;
+    if (v > 0.56 && v < 0.7) return 8;
+    return 14;
   });
-  const cookArm = useTransform(progress, (p) => {
-    if (p < 0.26 || p > 0.5) return -6;
-    return Math.sin(p * 90) * 22;
+  const waveL = useTransform(p, (v) => {
+    if (v < 0.16) return 18 + Math.sin(v * 90 + 1) * 18;
+    if (v > 0.28 && v < 0.44) return -35 + Math.sin(v * 85) * 28;
+    if (v > 0.56 && v < 0.7) return -12;
+    return -16 + Math.sin(v * 40) * 8;
   });
-  const legL = useTransform(progress, (p) => {
-    if ([0.22, 0.28, 0.48, 0.54, 0.72, 0.78].some((b) => Math.abs(p - b) < 0.04)) return -18;
-    if (p > 0.2 && p < 0.78) return Math.sin(p * 55) * 16;
-    return 4;
+  // Extra “hands” / front paws for cute flail during hops
+  const pawFL = useTransform(p, (v) => {
+    const hopping = nearHop(v);
+    return hopping ? -40 : -8 + Math.sin(v * 50) * 6;
   });
-  const legR = useTransform(progress, (p) => {
-    if ([0.22, 0.28, 0.48, 0.54, 0.72, 0.78].some((b) => Math.abs(p - b) < 0.04)) return 18;
-    if (p > 0.2 && p < 0.78) return Math.sin(p * 55 + Math.PI) * 16;
-    return -4;
+  const pawFR = useTransform(p, (v) => {
+    const hopping = nearHop(v);
+    return hopping ? 40 : 10 + Math.sin(v * 50 + 1) * 6;
   });
 
-  const showCook = useTransform(progress, [0.24, 0.3, 0.48, 0.52], [0, 1, 1, 0]);
-  const showTickets = useTransform(progress, [0.5, 0.56, 0.72, 0.76], [0, 1, 1, 0]);
-  const showSocial = useTransform(progress, [0.74, 0.8, 1], [0, 1, 1]);
-  const showWaveHand = useTransform(progress, [0, 0.18, 0.24], [1, 1, 0]);
-  const showHoldHand = useTransform(showWaveHand, (v) => 1 - v);
-  const steamY = useTransform(progress, (p) => -12 - Math.sin(p * 70) * 10);
-  const ticketFan = useTransform(progress, (p) => 12 + Math.sin(p * 40) * 6);
+  const earL = useTransform(p, (v) => -12 + Math.sin(v * 35) * 8);
+  const earR = useTransform(p, (v) => 12 + Math.sin(v * 35 + 0.8) * 8);
+  const tail = useTransform(p, (v) => Math.sin(v * 55) * 18);
+
+  const showCook = useTransform(p, [0.26, 0.3, 0.44, 0.48], [0, 1, 1, 0]);
+  const showTickets = useTransform(p, [0.54, 0.58, 0.7, 0.74], [0, 1, 1, 0]);
+  const showSocial = useTransform(p, [0.8, 0.86, 1], [0, 1, 1]);
+  const steamY = useTransform(p, (v) => -10 - Math.sin(v * 60) * 12);
+  const ticketFan = useTransform(p, (v) => 14 + Math.sin(v * 45) * 8);
   const ticketFanNeg = useTransform(ticketFan, (v) => -v);
+  const shadowScale = useTransform(scale, (s) => 1.15 - (1 - s) * 0.6);
+  const shadowOpacity = useTransform(y, (yy) => 0.28 - Math.min(Math.abs(Number(yy)), 96) / 400);
 
   return (
     <motion.div
-      style={{ x, y, scale, rotate }}
-      className="relative mx-auto h-[240px] w-[240px] md:h-[280px] md:w-[280px]"
+      style={{ x, y: bodyY, scale, rotate }}
+      className="relative mx-auto h-[250px] w-[250px] md:h-[290px] md:w-[290px]"
     >
-      <svg viewBox="0 0 280 300" className="h-full w-full overflow-visible" aria-hidden>
+      <svg viewBox="0 0 300 320" className="h-full w-full overflow-visible" aria-hidden>
         <defs>
-          <radialGradient id="guideBody" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="#2a2a2a" />
-            <stop offset="55%" stopColor={C.ink} />
-            <stop offset="100%" stopColor="#050505" />
+          <radialGradient id="fawnFur" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor={C.furLight} />
+            <stop offset="55%" stopColor={C.fur} />
+            <stop offset="100%" stopColor={C.furDeep} />
           </radialGradient>
-          <radialGradient id="guideCheek" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={C.pink} stopOpacity="0.7" />
+          <radialGradient id="fawnBelly" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stopColor="#FFF9F0" />
+            <stop offset="100%" stopColor={C.belly} />
+          </radialGradient>
+          <radialGradient id="fawnCheek" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={C.pink} stopOpacity="0.75" />
             <stop offset="100%" stopColor={C.pink} stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="guideApron" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#fff8ef" />
-            <stop offset="100%" stopColor="#e8dccb" />
-          </linearGradient>
-          <filter id="guideSoft" x="-30%" y="-20%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="10" stdDeviation="8" floodColor="#ec407a" floodOpacity="0.22" />
+          <filter id="fawnGlow" x="-35%" y="-25%" width="170%" height="170%">
+            <feDropShadow dx="0" dy="12" stdDeviation="10" floodColor="#ec407a" floodOpacity="0.2" />
           </filter>
         </defs>
 
-        <ellipse cx="140" cy="278" rx="68" ry="11" fill="rgba(236,64,122,0.16)" />
+        <motion.ellipse
+          cx="150"
+          cy="292"
+          rx="70"
+          ry="12"
+          fill="rgba(0,0,0,0.35)"
+          style={{ scaleX: shadowScale, opacity: shadowOpacity }}
+        />
 
-        <g filter="url(#guideSoft)">
-          <motion.g style={{ rotate: legL }} transform="translate(118 212)">
-            <rect x="-9" y="0" width="18" height="46" rx="9" fill={C.shade} stroke={C.stroke} strokeWidth="2" />
-            <ellipse cx="0" cy="48" rx="14" ry="7" fill={C.cream} stroke={C.stroke} strokeWidth="2" />
+        <g filter="url(#fawnGlow)">
+          {/* back / hop paws */}
+          <motion.g style={{ rotate: pawFL }} transform="translate(108 218)">
+            <ellipse cx="0" cy="18" rx="11" ry="22" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="0" cy="38" rx="13" ry="8" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
+            <circle cx="-5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
+            <circle cx="0" cy="40" r="2.2" fill={C.pink} opacity="0.7" />
+            <circle cx="5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
           </motion.g>
-          <motion.g style={{ rotate: legR }} transform="translate(162 212)">
-            <rect x="-9" y="0" width="18" height="46" rx="9" fill={C.shade} stroke={C.stroke} strokeWidth="2" />
-            <ellipse cx="0" cy="48" rx="14" ry="7" fill={C.cream} stroke={C.stroke} strokeWidth="2" />
+          <motion.g style={{ rotate: pawFR }} transform="translate(192 218)">
+            <ellipse cx="0" cy="18" rx="11" ry="22" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="0" cy="38" rx="13" ry="8" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
+            <circle cx="-5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
+            <circle cx="0" cy="40" r="2.2" fill={C.pink} opacity="0.7" />
+            <circle cx="5" cy="38" r="2.2" fill={C.pink} opacity="0.7" />
           </motion.g>
 
-          <g transform="translate(140 168)">
-            <ellipse cx="0" cy="8" rx="54" ry="62" fill="url(#guideBody)" stroke={C.stroke} strokeWidth="2.5" />
-            <path
-              d="M-34 -6 Q0 26 34 -6 L30 36 Q0 50 -30 36 Z"
-              fill="url(#guideApron)"
-              stroke={C.stroke}
-              strokeWidth="1.8"
-            />
-            <circle cx="-14" cy="10" r="4.5" fill={C.green} />
-            <circle cx="0" cy="16" r="4.5" fill={C.pink} />
-            <circle cx="14" cy="10" r="4.5" fill={C.orange} />
+          {/* tail */}
+          <motion.g style={{ rotate: tail }} transform="translate(150 210)">
+            <ellipse cx="48" cy="10" rx="16" ry="10" fill={C.white} stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="52" cy="8" rx="7" ry="5" fill={C.pink} opacity="0.35" />
+          </motion.g>
+
+          {/* body */}
+          <g transform="translate(150 185)">
+            <ellipse cx="0" cy="0" rx="58" ry="66" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2.4" />
+            <ellipse cx="0" cy="10" rx="38" ry="42" fill="url(#fawnBelly)" />
+            {/* brand freckles */}
+            <circle cx="-16" cy="6" r="4" fill={C.green} />
+            <circle cx="0" cy="14" r="4" fill={C.pink} />
+            <circle cx="16" cy="6" r="4" fill={C.orange} />
           </g>
 
-          <motion.g style={{ rotate: cookArm }} transform="translate(88 148)">
-            <rect x="-8" y="0" width="16" height="58" rx="8" fill="url(#guideBody)" stroke={C.stroke} strokeWidth="2" />
-            <circle cx="0" cy="60" r="10" fill={C.cream} stroke={C.stroke} strokeWidth="2" />
+          {/* front paws / hands — more expressive */}
+          <motion.g style={{ rotate: waveL }} transform="translate(92 160)">
+            <ellipse cx="0" cy="24" rx="12" ry="26" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="0" cy="48" rx="14" ry="10" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
+            <circle cx="-5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="0" cy="50" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
+          </motion.g>
+          <motion.g style={{ rotate: waveR }} transform="translate(208 158)">
+            <ellipse cx="0" cy="24" rx="12" ry="26" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+            <ellipse cx="0" cy="48" rx="14" ry="10" fill={C.belly} stroke={C.stroke} strokeWidth="1.6" />
+            <circle cx="-5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="0" cy="50" r="2.4" fill={C.pink} opacity="0.75" />
+            <circle cx="5" cy="48" r="2.4" fill={C.pink} opacity="0.75" />
           </motion.g>
 
-          <motion.g style={{ rotate: wave }} transform="translate(192 146)">
-            <motion.g style={{ opacity: showWaveHand }}>
-              <rect x="-8" y="0" width="16" height="58" rx="8" fill="url(#guideBody)" stroke={C.stroke} strokeWidth="2" />
-              <circle cx="0" cy="60" r="10" fill={C.cream} stroke={C.stroke} strokeWidth="2" />
+          {/* head */}
+          <g transform="translate(150 95)">
+            <motion.g style={{ rotate: earL }} transform="translate(-28 -28)">
+              <ellipse cx="0" cy="-18" rx="16" ry="28" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+              <ellipse cx="0" cy="-16" rx="8" ry="16" fill={C.pink} opacity="0.55" />
             </motion.g>
-            <motion.g style={{ opacity: showHoldHand }}>
-              <rect x="-8" y="0" width="16" height="50" rx="8" fill="url(#guideBody)" stroke={C.stroke} strokeWidth="2" />
-              <circle cx="0" cy="52" r="10" fill={C.cream} stroke={C.stroke} strokeWidth="2" />
+            <motion.g style={{ rotate: earR }} transform="translate(28 -28)">
+              <ellipse cx="0" cy="-18" rx="16" ry="28" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2" />
+              <ellipse cx="0" cy="-16" rx="8" ry="16" fill={C.pink} opacity="0.55" />
             </motion.g>
-          </motion.g>
+            {/* tiny leaf antlers */}
+            <path d="M-22 -42 Q-36 -70 -10 -60" fill="none" stroke={C.stroke} strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M22 -42 Q36 -70 10 -60" fill="none" stroke={C.stroke} strokeWidth="2.2" strokeLinecap="round" />
+            <ellipse cx="-16" cy="-58" rx="6" ry="9" fill={C.green} transform="rotate(-30 -16 -58)" />
+            <ellipse cx="16" cy="-58" rx="6" ry="9" fill={C.green} transform="rotate(30 16 -58)" />
 
-          <g transform="translate(140 88)">
-            <circle cx="0" cy="0" r="48" fill="url(#guideBody)" stroke={C.stroke} strokeWidth="2.5" />
-            <path d="M-24 -40 Q-40 -68 -14 -58" fill="none" stroke={C.stroke} strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M24 -40 Q40 -68 14 -58" fill="none" stroke={C.stroke} strokeWidth="2.5" strokeLinecap="round" />
-            <ellipse cx="-18" cy="-54" rx="7" ry="11" fill={C.green} transform="rotate(-28 -18 -54)" />
-            <ellipse cx="18" cy="-54" rx="7" ry="11" fill={C.green} transform="rotate(28 18 -54)" />
-            <circle cx="-24" cy="10" r="11" fill="url(#guideCheek)" />
-            <circle cx="24" cy="10" r="11" fill="url(#guideCheek)" />
-            <ellipse cx="-16" cy="-4" rx="7.5" ry="9" fill={C.stroke} />
-            <ellipse cx="16" cy="-4" rx="7.5" ry="9" fill={C.stroke} />
-            <circle cx="-14" cy="-6" r="2.4" fill={C.ink} />
-            <circle cx="18" cy="-6" r="2.4" fill={C.ink} />
-            <path d="M-14 18 Q0 30 14 18" fill="none" stroke={C.stroke} strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="0" cy="0" r="46" fill="url(#fawnFur)" stroke={C.stroke} strokeWidth="2.4" />
+            <ellipse cx="0" cy="10" rx="28" ry="22" fill="url(#fawnBelly)" opacity="0.85" />
+            <circle cx="-22" cy="8" r="12" fill="url(#fawnCheek)" />
+            <circle cx="22" cy="8" r="12" fill="url(#fawnCheek)" />
+            {/* eyes */}
+            <ellipse cx="-15" cy="-4" rx="8" ry="10" fill={C.stroke} />
+            <ellipse cx="15" cy="-4" rx="8" ry="10" fill={C.stroke} />
+            <circle cx="-13" cy="-7" r="3" fill={C.white} />
+            <circle cx="17" cy="-7" r="3" fill={C.white} />
+            {/* snout */}
+            <ellipse cx="0" cy="16" rx="14" ry="11" fill={C.cream} stroke={C.stroke} strokeWidth="1.6" />
+            <ellipse cx="0" cy="14" rx="6" ry="4.5" fill={C.nose} />
+            <path d="M0 18 V24" stroke={C.stroke} strokeWidth="1.6" />
+            <path d="M-8 26 Q0 32 8 26" fill="none" stroke={C.stroke} strokeWidth="2.2" strokeLinecap="round" />
           </g>
 
-          <motion.g style={{ opacity: showCook }} transform="translate(72 200)">
-            <ellipse cx="0" cy="0" rx="28" ry="9" fill="#222" stroke={C.stroke} strokeWidth="2" />
-            <path d="M28 0 H48" stroke={C.stroke} strokeWidth="3.5" strokeLinecap="round" />
-            <motion.circle style={{ y: steamY }} cx="-6" cy="-16" r="4" fill={C.orange} opacity="0.55" />
-            <motion.circle style={{ y: steamY }} cx="6" cy="-28" r="3.5" fill={C.pink} opacity="0.5" />
-            <motion.circle style={{ y: steamY }} cx="0" cy="-38" r="3" fill={C.blue} opacity="0.45" />
+          {/* cooking */}
+          <motion.g style={{ opacity: showCook }} transform="translate(70 205)">
+            <ellipse cx="0" cy="0" rx="26" ry="8" fill="#2a2a2a" stroke={C.stroke} strokeWidth="2" />
+            <path d="M26 0 H46" stroke={C.stroke} strokeWidth="3.2" strokeLinecap="round" />
+            <motion.circle style={{ y: steamY }} cx="-6" cy="-14" r="4" fill={C.orange} opacity="0.6" />
+            <motion.circle style={{ y: steamY }} cx="6" cy="-26" r="3.5" fill={C.pink} opacity="0.55" />
+            <motion.circle style={{ y: steamY }} cx="0" cy="-36" r="3" fill={C.blue} opacity="0.5" />
           </motion.g>
 
-          <motion.g style={{ opacity: showTickets }} transform="translate(140 175)">
+          {/* tickets */}
+          <motion.g style={{ opacity: showTickets }} transform="translate(150 168)">
             <motion.g style={{ rotate: ticketFanNeg }}>
-              <Ticket color={C.pink} label="FOLK" x={-8} />
+              <Ticket color={C.pink} label="FOLK" x={-10} />
             </motion.g>
-            <Ticket color={C.orange} label="WEEK" x={0} y={-4} />
+            <Ticket color={C.orange} label="WEEK" x={0} y={-6} />
             <motion.g style={{ rotate: ticketFan }}>
-              <Ticket color={C.blue} label="SUN" x={8} />
+              <Ticket color={C.blue} label="SUN" x={10} />
             </motion.g>
           </motion.g>
 
+          {/* social */}
           <motion.g style={{ opacity: showSocial }}>
-            <g transform="translate(214 120)">
-              <rect x="-18" y="-18" width="36" height="36" rx="10" fill={C.pink} />
-              <rect x="-9" y="-9" width="18" height="18" rx="5" fill="none" stroke="#fff" strokeWidth="2.5" />
-              <circle cx="8" cy="-8" r="2.4" fill="#fff" />
+            <g transform="translate(228 118)">
+              <rect x="-17" y="-17" width="34" height="34" rx="10" fill={C.pink} />
+              <rect x="-9" y="-9" width="18" height="18" rx="5" fill="none" stroke="#fff" strokeWidth="2.4" />
+              <circle cx="8" cy="-8" r="2.2" fill="#fff" />
             </g>
-            <g transform="translate(214 168)">
-              <circle cx="0" cy="0" r="18" fill="#fff" />
+            <g transform="translate(228 164)">
+              <circle cx="0" cy="0" r="17" fill="#fff" />
               <path
-                d="M0 -11 C-8 -11 -13 -5 -13 2 C-13 10 0 18 0 18 C0 18 13 10 13 2 C13 -5 8 -11 0 -11 Z"
+                d="M0 -10 C-8 -10 -12 -5 -12 2 C-12 9 0 16 0 16 C0 16 12 9 12 2 C12 -5 8 -10 0 -10 Z"
                 fill={C.blue}
               />
-              <circle cx="0" cy="1" r="4" fill="#fff" />
+              <circle cx="0" cy="1" r="3.5" fill="#fff" />
             </g>
           </motion.g>
         </g>
       </svg>
     </motion.div>
   );
+}
+
+function nearHop(v: number) {
+  return [0.2, 0.48, 0.74].some((b) => Math.abs(v - b) < 0.05);
 }
 
 function Ticket({
@@ -201,20 +262,19 @@ function Ticket({
 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x="-22" y="0" width="44" height="58" rx="7" fill={C.cream} stroke={C.stroke} strokeWidth="1.8" />
-      <rect x="-16" y="6" width="32" height="8" rx="2" fill={color} />
+      <rect x="-20" y="0" width="40" height="52" rx="6" fill={C.cream} stroke={C.stroke} strokeWidth="1.6" />
+      <rect x="-14" y="5" width="28" height="7" rx="2" fill={color} />
       <text
         x="0"
-        y="28"
+        y="26"
         textAnchor="middle"
-        fill={C.ink}
-        fontSize="8"
+        fill={C.stroke}
+        fontSize="7.5"
         fontFamily="system-ui,sans-serif"
         fontWeight="800"
       >
         {label}
       </text>
-      <path d="M-16 44 H16" stroke={C.ink} strokeWidth="1.2" strokeDasharray="2 2" opacity="0.3" />
     </g>
   );
 }
