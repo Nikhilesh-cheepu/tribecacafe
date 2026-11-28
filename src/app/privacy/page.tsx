@@ -30,9 +30,9 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display text-xl text-ink">Payments</h2>
             <p className="mt-2">
-              Ticket payments are collected via UPI (PhonePe / GPay / any UPI app) using our merchant
-              QR. We do not store your UPI PIN or bank credentials. Order notes and WhatsApp numbers
-              you provide are kept with your ticket so we can issue your entry QR.
+              Ticket payments are collected via UPI using our merchant QR while we finish a full
+              payment gateway. We do not store your UPI PIN. You may share a UTR and optional payment
+              screenshot for verification; ticket status stays in My tickets after admin approval.
             </p>
           </section>
           <section>

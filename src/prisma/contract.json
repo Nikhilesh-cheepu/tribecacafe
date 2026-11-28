@@ -75,6 +75,20 @@
                   "kind": "scalar"
                 }
               },
+              "paymentNote": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentProofUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "phone": {
                 "nullable": true,
                 "type": {
@@ -113,6 +127,13 @@
                   }
                 }
               },
+              "utr": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "whatsapp": {
                 "nullable": true,
                 "type": {
@@ -145,6 +166,12 @@
                 "id": {
                   "column": "id"
                 },
+                "paymentNote": {
+                  "column": "paymentNote"
+                },
+                "paymentProofUrl": {
+                  "column": "paymentProofUrl"
+                },
                 "phone": {
                   "column": "phone"
                 },
@@ -159,6 +186,9 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "utr": {
+                  "column": "utr"
                 },
                 "whatsapp": {
                   "column": "whatsapp"
@@ -428,6 +458,16 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "paymentNote": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "paymentProofUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -463,6 +503,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "utr": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "whatsapp": {
                   "codecId": "pg/text@1",
@@ -643,7 +688,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0f121617b36d7954bb648c4db6e9881f0be72178ca63de1d4b0186c4853515a4"
+    "storageHash": "4644b8a0935d06c0f2803fa5a60237f63499e20c0136718b342493a5f2bcaefb"
   },
   "execution": {
     "executionHash": "960ff9589e5a1df187b41aad797e3efba442ee7bccd836682de374688e668761",

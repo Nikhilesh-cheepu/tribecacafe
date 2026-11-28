@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0f121617b36d7954bb648c4db6e9881f0be72178ca63de1d4b0186c4853515a4'>;
+  StorageHashBase<'4644b8a0935d06c0f2803fa5a60237f63499e20c0136718b342493a5f2bcaefb'>;
 export type ExecutionHash =
   ExecutionHashBase<'960ff9589e5a1df187b41aad797e3efba442ee7bccd836682de374688e668761'>;
 export type ProfileHash =
@@ -312,11 +312,14 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['Order']['createdAt'];
     email: FieldOutputTypes['public']['Order']['email'];
     id: FieldOutputTypes['public']['Order']['id'];
+    paymentNote: FieldOutputTypes['public']['Order']['paymentNote'];
+    paymentProofUrl: FieldOutputTypes['public']['Order']['paymentProofUrl'];
     phone: FieldOutputTypes['public']['Order']['phone'];
     quantity: FieldOutputTypes['public']['Order']['quantity'];
     status: FieldOutputTypes['public']['Order']['status'];
     ticketType: FieldOutputTypes['public']['Order']['ticketType'];
     updatedAt: FieldOutputTypes['public']['Order']['updatedAt'];
+    utr: FieldOutputTypes['public']['Order']['utr'];
     whatsapp: FieldOutputTypes['public']['Order']['whatsapp'];
     readonly [RelationKeys]?: never;
   };
@@ -417,6 +420,18 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly paymentNote: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly paymentProofUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly phone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -454,6 +469,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly utr: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly whatsapp: {
@@ -654,6 +675,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly paymentNote: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentProofUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly phone: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -678,6 +707,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly utr: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly whatsapp: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -695,11 +728,14 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
+                readonly paymentNote: { readonly column: 'paymentNote' };
+                readonly paymentProofUrl: { readonly column: 'paymentProofUrl' };
                 readonly phone: { readonly column: 'phone' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly status: { readonly column: 'status' };
                 readonly ticketType: { readonly column: 'ticketType' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly utr: { readonly column: 'utr' };
                 readonly whatsapp: { readonly column: 'whatsapp' };
               };
             };

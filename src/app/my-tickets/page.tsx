@@ -2,20 +2,27 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Nav } from "@/components/Nav";
 import { brand } from "@/lib/brand";
 
 type TicketRow = {
-  code: string;
+  kind: "ticket" | "pending" | "rejected";
+  orderId: string;
+  code: string | null;
   eventLabel: string;
   checkedIn: boolean;
-  qrDataUrl: string;
-  ticketPageUrl: string;
+  qrDataUrl: string | null;
+  ticketPageUrl: string | null;
   status: string;
+  amount: number;
+  utr: string | null;
 };
 
-export default function MyTicketsPage() {
+function MyTicketsInner() {
+  const params = useSearchParams();
+  const submitted = params.get("submitted") === "1";
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +52,23 @@ export default function MyTicketsPage() {
         </p>
         <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">My tickets</h1>
         <p className="mt-2 text-sm font-semibold text-muted">
-          Show the QR at entry. Staff will scan it.
+          Ticket status lives here only — pending review, approved QR, or used.
         </p>
+
+        {submitted ? (
+          <p className="mt-4 rounded-2xl border border-green/40 bg-green/10 px-4 py-3 text-sm font-semibold text-green">
+            Payment submitted. We’ll verify UTR / screenshot and unlock your QR here.
+          </p>
+        ) : null}
+
+        <a
+          href={brand.whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex text-sm font-extrabold text-green"
+        >
+          WhatsApp us · {brand.phoneDisplay} →
+        </a>
 
         {loading ? <p className="mt-8 text-sm text-muted">Loading…</p> : null}
         {error ? <p className="mt-8 text-sm font-semibold text-red">{error}</p> : null}
@@ -64,38 +86,96 @@ export default function MyTicketsPage() {
         ) : null}
 
         <div className="mt-8 space-y-5">
-          {tickets.map((t) => (
-            <article
-              key={t.code}
-              className="rounded-[1.5rem] border border-line bg-bg-2 p-5 shadow-[var(--shadow)]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-2xl text-ink">{t.eventLabel}</h2>
-                  <p className="mt-1 font-mono text-xs text-muted">{t.code}</p>
-                </div>
-                <span
-                  className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
-                    t.checkedIn ? "bg-orange text-black" : "bg-green text-black"
-                  }`}
+          {tickets.map((t) => {
+            if (t.kind === "pending") {
+              return (
+                <article
+                  key={t.orderId}
+                  className="rounded-[1.5rem] border border-orange/40 bg-bg-2 p-5"
                 >
-                  {t.checkedIn ? "Used" : "Valid"}
-                </span>
-              </div>
-              <div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={t.qrDataUrl} alt={t.code} className="h-44 w-44" />
-              </div>
-              <Link
-                href={t.ticketPageUrl}
-                className="mt-4 block text-center text-sm font-bold text-pink"
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-2xl text-ink">{t.eventLabel}</h2>
+                      <p className="mt-1 text-sm font-semibold text-muted">₹{t.amount}</p>
+                      {t.utr ? (
+                        <p className="mt-1 font-mono text-[11px] text-muted">UTR · {t.utr}</p>
+                      ) : null}
+                    </div>
+                    <span className="rounded-full bg-orange px-3 py-1 text-[11px] font-extrabold text-black">
+                      Under review
+                    </span>
+                  </div>
+                  <p className="mt-4 text-sm font-semibold text-muted">
+                    We’re confirming your UPI payment. Your entry QR will appear here once approved.
+                  </p>
+                </article>
+              );
+            }
+
+            if (t.kind === "rejected") {
+              return (
+                <article
+                  key={t.orderId}
+                  className="rounded-[1.5rem] border border-red/40 bg-bg-2 p-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-display text-2xl text-ink">{t.eventLabel}</h2>
+                    <span className="rounded-full bg-red px-3 py-1 text-[11px] font-extrabold text-white">
+                      Needs help
+                    </span>
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-muted">
+                    We couldn’t verify this payment. WhatsApp {brand.phoneDisplay} with your UTR.
+                  </p>
+                </article>
+              );
+            }
+
+            return (
+              <article
+                key={t.code || t.orderId}
+                className="rounded-[1.5rem] border border-line bg-bg-2 p-5 shadow-[var(--shadow)]"
               >
-                Open full ticket →
-              </Link>
-            </article>
-          ))}
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-2xl text-ink">{t.eventLabel}</h2>
+                    <p className="mt-1 font-mono text-xs text-muted">{t.code}</p>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
+                      t.checkedIn ? "bg-orange text-black" : "bg-green text-black"
+                    }`}
+                  >
+                    {t.checkedIn ? "Used" : "Valid"}
+                  </span>
+                </div>
+                {t.qrDataUrl ? (
+                  <div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={t.qrDataUrl} alt={t.code || "ticket"} className="h-44 w-44" />
+                  </div>
+                ) : null}
+                {t.ticketPageUrl ? (
+                  <Link
+                    href={t.ticketPageUrl}
+                    className="mt-4 block text-center text-sm font-bold text-pink"
+                  >
+                    Open full ticket →
+                  </Link>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
       </div>
     </main>
+  );
+}
+
+export default function MyTicketsPage() {
+  return (
+    <Suspense fallback={<div className="p-10 text-muted">Loading…</div>}>
+      <MyTicketsInner />
+    </Suspense>
   );
 }

@@ -12,6 +12,9 @@ model Order {
   status            String             @default("pending")
   cashfreeOrderId   String?            @unique
   cashfreePaymentId String?
+  utr               String?
+  paymentProofUrl   String?
+  paymentNote       String?
   createdAt         DateTime           @default(now()) @onCreate(now())
   updatedAt         temporal.UpdatedAt
 }

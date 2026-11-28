@@ -17,6 +17,7 @@ export const brand = {
   phone: "7013884485",
   phoneDisplay: "7013 884 485",
   phoneTel: "tel:+917013884485",
+  whatsappUrl: "https://wa.me/917013884485",
   instagramUrl: "https://www.instagram.com/cafe_tribeca_kompally",
   instagramHandle: "@cafe_tribeca_kompally",
   mapsUrl: "https://share.google/ELmDxDhFYILdHPpkD",
