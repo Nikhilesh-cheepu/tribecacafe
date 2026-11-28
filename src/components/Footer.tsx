@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { brand } from "@/lib/brand";
 
 const legal = [
@@ -12,10 +13,16 @@ const legal = [
   { href: "/tickets", label: "Tickets" },
 ] as const;
 
-export function Footer() {
+function FooterInner() {
   const path = usePathname();
-  // Keep tickets/checkout one-screen — no footer taking space
-  if (path.startsWith("/tickets") || path.startsWith("/checkout") || path.startsWith("/admin")) {
+  // Keep tickets/checkout/auth one-screen — no footer taking space
+  if (
+    path.startsWith("/tickets") ||
+    path.startsWith("/checkout") ||
+    path.startsWith("/admin") ||
+    path.startsWith("/sign-in") ||
+    path.startsWith("/sign-up")
+  ) {
     return null;
   }
 
@@ -64,5 +71,13 @@ export function Footer() {
         </p>
       </div>
     </footer>
+  );
+}
+
+export function Footer() {
+  return (
+    <Suspense fallback={null}>
+      <FooterInner />
+    </Suspense>
   );
 }
