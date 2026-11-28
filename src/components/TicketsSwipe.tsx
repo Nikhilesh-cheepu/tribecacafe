@@ -57,48 +57,73 @@ export function TicketsSwipe({ embedded = false }: Props) {
     [x],
   );
 
+  const prev = EVENTS[(index - 1 + EVENTS.length) % EVENTS.length];
+  const next = EVENTS[(index + 1) % EVENTS.length];
+
   return (
     <div
       className={
         embedded
-          ? "flex min-h-0 flex-1 flex-col gap-2 overflow-hidden pb-0"
+          ? "flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden pb-0"
           : "mx-auto flex h-[100svh] max-w-md flex-col px-4 pt-20 pb-[4.25rem]"
       }
     >
-      {/* Flyer — height-capped so the rest fits */}
-      <div className="swipe-track relative mx-auto w-full max-w-[200px] shrink-0">
-        <motion.div
-          style={{ x, rotate }}
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.65}
-          onDragEnd={(_, info) => {
-            if (info.offset.x < -SWIPE || info.velocity.x < -500) go(1);
-            else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
-            else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
-          }}
-          className="relative aspect-[4/5] max-h-[28svh] cursor-grab overflow-hidden rounded-xl border border-line bg-bg-2 active:cursor-grabbing"
-        >
-          <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
-          <div className="absolute top-2 left-2">
-            <Image src={brand.logoWhite} alt="" width={24} height={36} className="h-7 w-auto opacity-90" />
-          </div>
-          <div className="absolute inset-0 flex flex-col justify-between p-2.5 pt-10 text-white">
-            <div className="flex items-start justify-between gap-1">
-              <span className="rounded-full border border-white/20 bg-black/35 px-2 py-0.5 text-[9px] font-bold">
-                {event.day} · {event.date}
-              </span>
-              <span className="rounded-full bg-orange px-2 py-0.5 text-[9px] font-extrabold text-black">
-                LIVE
-              </span>
+      {/* Wide swipeable flyer with side peeks */}
+      <div className="swipe-track relative w-full shrink-0">
+        <div className="relative mx-auto w-full max-w-none px-1">
+          {/* Peek cards */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-3 bottom-3 left-0 w-[8%] overflow-hidden rounded-l-xl opacity-40"
+            style={{ background: prev.flyerGradient }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-3 bottom-3 right-0 w-[8%] overflow-hidden rounded-r-xl opacity-40"
+            style={{ background: next.flyerGradient }}
+          />
+
+          <motion.div
+            style={{ x, rotate }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.72}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -SWIPE || info.velocity.x < -500) go(1);
+              else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
+              else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
+            }}
+            className="relative mx-auto aspect-[4/5] w-[84%] max-h-[42svh] cursor-grab overflow-hidden rounded-2xl border border-line bg-bg-2 shadow-[var(--shadow)] active:cursor-grabbing"
+          >
+            <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.14),transparent_42%)]" />
+            <div className="absolute top-3 left-3">
+              <Image src={brand.logoWhite} alt="" width={32} height={48} className="h-9 w-auto opacity-90" />
             </div>
-            <div>
-              <h2 className="font-display text-xl leading-none">{event.name}</h2>
-              <p className="mt-1 line-clamp-2 text-[10px] text-white/85">{event.blurb}</p>
+            <div className="absolute inset-0 flex flex-col justify-between p-4 pt-14 text-white">
+              <div className="flex items-start justify-between gap-2">
+                <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-1 text-[10px] font-bold backdrop-blur">
+                  {event.day} · {event.date}
+                </span>
+                <span className="rounded-full bg-orange px-2.5 py-1 text-[10px] font-extrabold text-black">
+                  LIVE
+                </span>
+              </div>
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase">
+                  Tribeca · Kompally
+                </p>
+                <h2 className="font-display mt-1 text-[2rem] leading-none">{event.name}</h2>
+                <p className="mt-2 line-clamp-2 text-xs text-white/85">{event.blurb}</p>
+                <p className="mt-3 text-[10px] font-bold tracking-wide text-white/55 uppercase">
+                  Swipe for next →
+                </p>
+              </div>
             </div>
-          </div>
-        </motion.div>
-        <div className="mt-1.5 flex items-center justify-center gap-1.5">
+          </motion.div>
+        </div>
+
+        <div className="mt-2 flex items-center justify-center gap-1.5">
           {EVENTS.map((e, i) => (
             <button
               key={e.id}
@@ -108,8 +133,8 @@ export function TicketsSwipe({ embedded = false }: Props) {
                 setBoth(false);
                 setIndex(i);
               }}
-              className={`h-1 rounded-full transition-all ${
-                !both && i === index ? "w-5 bg-pink" : "w-1 bg-ink/25"
+              className={`h-1.5 rounded-full transition-all ${
+                !both && i === index ? "w-6 bg-pink" : "w-1.5 bg-ink/25"
               }`}
             />
           ))}
