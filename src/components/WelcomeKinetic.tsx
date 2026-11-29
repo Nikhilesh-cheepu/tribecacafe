@@ -1,18 +1,19 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { GoogleMapsIcon, InstagramIcon } from "./BrandIcons";
 import { HomeFlyers } from "./HomeFlyers";
-import {
-  BuddyChef,
-  BuddySocial,
-  BuddyWelcome,
-} from "./SectionBuddies";
+import { BuddyChef, BuddySocial, BuddyWelcome } from "./SectionBuddies";
 import { ScrollReveal } from "./ScrollReveal";
 
-/** One background. Compact. No prices on home. */
+/** One background. Brand-first hero; facts live on /visit for SEO. */
 export function WelcomeKinetic() {
+  const waParty = `${brand.whatsappUrl}?text=${encodeURIComponent(
+    "Hi Tribeca — I’d like to book a banquet / private party table.",
+  )}`;
+
   return (
     <div className="relative bg-bg">
       <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
@@ -52,40 +53,77 @@ export function WelcomeKinetic() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35, duration: 0.45 }}
-          className="mt-3 max-w-[16rem] text-sm font-semibold leading-snug text-muted"
+          className="mt-3 max-w-[18rem] text-sm font-semibold leading-snug text-muted"
         >
-          We are so glad that you are here.
+          {brand.shortPlace} · {brand.hours.label}
         </motion.p>
       </section>
 
-      {/* 2 — Cooking */}
+      {/* 2 — At a glance (links to full SEO visit page) */}
       <section className="relative z-10 mx-auto max-w-lg px-5 py-7 text-center">
         <ScrollReveal>
           <BuddyChef />
         </ScrollReveal>
         <ScrollReveal delay={0.06} className="mt-1.5">
           <h2 className="font-display text-[clamp(1.55rem,6vw,2.15rem)] leading-[1.15] tracking-tight text-ink">
-            We’re still cooking our website.
+            Breakfast, music, parties.
           </h2>
           <p className="mt-2 text-sm font-semibold leading-snug text-muted">
-            Something warmer is coming.
-            <br />
-            Stay tuned.
+            {brand.breakfast.label}. {brand.liveMusic}. Student ID · 10% off.
           </p>
+        </ScrollReveal>
+        <ScrollReveal delay={0.1} className="mt-4">
+          <Link
+            href="/visit"
+            className="inline-flex rounded-full border border-line px-5 py-2.5 text-sm font-extrabold text-ink transition hover:border-green hover:text-green"
+          >
+            Full visit guide
+          </Link>
         </ScrollReveal>
       </section>
 
       {/* 3 — Ticket flyer preview → /tickets */}
       <HomeFlyers />
 
-      {/* 4 — Social */}
+      {/* 4 — Banquet / private party */}
+      <section className="relative z-10 mx-auto max-w-lg px-5 py-7 text-center">
+        <ScrollReveal>
+          <p className="text-[10px] font-extrabold tracking-[0.24em] text-orange uppercase">
+            Private
+          </p>
+          <h2 className="font-display mt-2 text-[clamp(1.55rem,6vw,2.15rem)] leading-[1.15] tracking-tight text-ink">
+            Banquet table & private party
+          </h2>
+          <p className="mt-2 text-sm font-semibold leading-snug text-muted">
+            We undertake parties. Reserve banquet seating for your group.
+          </p>
+        </ScrollReveal>
+        <ScrollReveal delay={0.08} className="mt-4 flex flex-wrap justify-center gap-2">
+          <a
+            href={waParty}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex rounded-full bg-orange px-5 py-2.5 text-sm font-extrabold text-black transition hover:bg-pink hover:text-white"
+          >
+            Book on WhatsApp
+          </a>
+          <Link
+            href="/visit#banquet"
+            className="inline-flex rounded-full border border-line px-5 py-2.5 text-sm font-extrabold text-muted transition hover:text-ink"
+          >
+            Details
+          </Link>
+        </ScrollReveal>
+      </section>
+
+      {/* 5 — Social */}
       <section className="relative z-10 mx-auto max-w-lg px-5 pt-7 pb-10 text-center">
         <ScrollReveal>
           <BuddySocial />
         </ScrollReveal>
         <ScrollReveal delay={0.06} className="mt-1.5">
           <h2 className="font-display text-[clamp(1.55rem,6vw,2.15rem)] leading-[1.15] tracking-tight text-ink">
-            Until then — follow along & find the table.
+            Follow along & find the table.
           </h2>
         </ScrollReveal>
         <ScrollReveal delay={0.1} className="mt-4 space-y-2 text-left">

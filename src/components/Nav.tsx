@@ -14,6 +14,7 @@ function backFor(path: string): { href: string; label: string } | null {
   if (path.startsWith("/checkout")) return { href: "/tickets", label: "Tickets" };
   if (path.startsWith("/ticket/")) return { href: "/tickets?tab=mine", label: "Tickets" };
   if (path.startsWith("/my-tickets")) return { href: "/tickets", label: "Tickets" };
+  if (path.startsWith("/visit")) return { href: "/", label: "Home" };
   return { href: "/", label: "Home" };
 }
 

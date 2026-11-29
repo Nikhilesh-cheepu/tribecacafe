@@ -18,9 +18,23 @@ const body = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Tribeca Cafe",
+  title: {
+    default: "Tribeca Cafe · Kompally | Open 8 AM–12 AM",
+    template: "%s · Tribeca Cafe",
+  },
   description:
-    "Tribeca Cafe · Kompally. We’re still cooking our website — follow us on Instagram, find us on Maps.",
+    "Tribeca Cafe in Kompally, Hyderabad — open daily 8 AM to 12 AM. Breakfast 8–11 AM, student ID 10% off, live music weekends, parties & banquet / private party tables. Tickets online.",
+  metadataBase: new URL("https://cafetribeca.in"),
+  alternates: { canonical: "https://cafetribeca.in" },
+  openGraph: {
+    title: "Tribeca Cafe · Kompally",
+    description:
+      "Cafe open 8 AM–12 AM daily. Breakfast, weekend live music, student discount, parties & banquet seating.",
+    url: "https://cafetribeca.in",
+    siteName: "Tribeca Cafe",
+    locale: "en_IN",
+    type: "website",
+  },
   icons: {
     icon: [{ url: "/icon.png", type: "image/png" }],
     apple: [{ url: "/apple-icon.png", type: "image/png" }],

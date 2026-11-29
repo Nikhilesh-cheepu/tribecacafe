@@ -1,4 +1,4 @@
-/** Tribeca Cafe logo palette + public contact */
+/** Tribeca Cafe logo palette + public contact + visit facts (SEO) */
 export const brand = {
   bg: "#000000",
   bgElevated: "#0c0c0c",
@@ -13,7 +13,9 @@ export const brand = {
   logoWhite: "/brand/logo-white.png",
   logoBlack: "/brand/logo-black.png",
   name: "Tribeca Cafe",
-  address: "1st Floor, Ruby Block, Medchal Road, Sri Ganesh Nagar, Kompally, Hyderabad 500100",
+  shortPlace: "Kompally, Hyderabad",
+  address:
+    "1st Floor, Ruby Block, Medchal Road, Sri Ganesh Nagar, Kompally, Hyderabad 500100",
   phone: "7013884485",
   phoneDisplay: "7013 884 485",
   phoneTel: "tel:+917013884485",
@@ -21,6 +23,23 @@ export const brand = {
   instagramUrl: "https://www.instagram.com/cafe_tribeca_kompally",
   instagramHandle: "@cafe_tribeca_kompally",
   mapsUrl: "https://share.google/ELmDxDhFYILdHPpkD",
+  /** Open every day */
+  hours: {
+    open: "8:00 AM",
+    close: "12:00 AM",
+    label: "Open daily · 8 AM – 12 AM",
+    days: "Monday – Sunday",
+  },
+  breakfast: {
+    from: "8:00 AM",
+    to: "11:00 AM",
+    label: "Breakfast · 8 AM – 11 AM",
+  },
+  studentOffer: "Students with a valid student ID get 10% off",
+  liveMusic: "Live music every weekend",
+  parties: "We undertake parties — birthdays, celebrations, and private tables",
+  banquet:
+    "Banquet seating & private party setups available — book a banquet table for your group",
   /** PhonePe / UPI collect QR (from merchant QR) */
   upi: {
     pa: "nikhileshcheepu@ybl",

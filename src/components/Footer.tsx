@@ -7,10 +7,13 @@ import { Suspense } from "react";
 import { brand } from "@/lib/brand";
 
 const legal = [
-  { href: "/privacy", label: "Privacy policy" },
+  { href: "/visit", label: "Visit & hours" },
+  { href: "/visit#banquet", label: "Banquet / parties" },
+  { href: "/tickets", label: "Tickets" },
+  { href: "/donate", label: "Donate" },
+  { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
   { href: "/refunds", label: "Refunds" },
-  { href: "/tickets", label: "Tickets" },
 ] as const;
 
 function FooterInner() {
@@ -45,6 +48,7 @@ function FooterInner() {
           />
           <div>
             <p className="font-display text-lg tracking-tight text-ink">{brand.name}</p>
+            <p className="mt-0.5 text-xs font-semibold text-muted">{brand.hours.label}</p>
             <p className="mt-0.5 text-xs font-semibold text-muted">{brand.address}</p>
           </div>
         </div>
