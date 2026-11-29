@@ -55,6 +55,27 @@ function FooterInner() {
           .
         </p>
 
+        <section
+          aria-label="Donate a meal"
+          className="mt-5 rounded-2xl border border-green/25 bg-green/10 px-4 py-4"
+        >
+          <p className="font-display text-xl tracking-tight text-ink">Feed someone hungry</p>
+          <p className="mt-1.5 text-xs font-semibold leading-relaxed text-muted">
+            A small gift covers a warm plate for someone who needs it. Message us and we&apos;ll
+            put it on a table.
+          </p>
+          <a
+            href={`${brand.whatsappUrl}?text=${encodeURIComponent(
+              "Hi Tribeca — I'd like to donate a meal for someone hungry.",
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex rounded-full bg-green px-4 py-2 text-xs font-extrabold text-black transition hover:bg-orange"
+          >
+            Donate via WhatsApp
+          </a>
+        </section>
+
         <nav
           aria-label="Legal"
           className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold tracking-wide text-muted"
