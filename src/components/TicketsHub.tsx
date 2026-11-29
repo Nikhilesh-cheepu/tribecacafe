@@ -7,7 +7,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { TicketsSwipe } from "./TicketsSwipe";
 
 type TicketRow = {
-  kind: "ticket" | "pending" | "rejected";
+  kind: "ticket" | "pending" | "rejected" | "donation";
   orderId: string;
   code: string | null;
   eventLabel: string;
@@ -21,6 +21,7 @@ type TicketRow = {
 type Tab = "book" | "mine";
 
 function TicketCard({ t }: { t: TicketRow }) {
+  const isDonation = t.kind === "donation" || t.eventLabel === "Meal donation";
   const paymentPending =
     t.status === "pay_at_venue" || t.status === "pending" || t.status === "pending_review";
   const badge = t.checkedIn
@@ -29,7 +30,9 @@ function TicketCard({ t }: { t: TicketRow }) {
       ? { label: "Pay online", className: "bg-blue text-white" }
       : paymentPending
         ? { label: "Payment pending", className: "bg-blue text-white" }
-        : { label: "Paid", className: "bg-green text-black" };
+        : isDonation
+          ? { label: "Donated", className: "bg-green text-black" }
+          : { label: "Paid", className: "bg-green text-black" };
 
   return (
     <article className="rounded-xl border border-line bg-bg-2 p-3">
@@ -43,13 +46,18 @@ function TicketCard({ t }: { t: TicketRow }) {
           {badge.label}
         </span>
       </div>
+      {isDonation && t.status === "paid" ? (
+        <p className="mt-1.5 text-[11px] font-bold text-muted">Thank you — meal gift recorded</p>
+      ) : null}
       {paymentPending && !t.checkedIn ? (
         <p className="mt-1.5 text-[11px] font-bold text-muted">
-          {t.status === "pending"
-            ? "Complete Cashfree payment to unlock QR"
-            : t.status === "pay_at_venue"
-              ? "Pay at venue"
-              : "Awaiting confirmation"}
+          {isDonation
+            ? "Complete payment to finish donation"
+            : t.status === "pending"
+              ? "Complete Cashfree payment to unlock QR"
+              : t.status === "pay_at_venue"
+                ? "Pay at venue"
+                : "Awaiting confirmation"}
         </p>
       ) : null}
       {t.qrDataUrl ? (
@@ -111,10 +119,19 @@ function HubInner() {
     };
   }, [tab, isSignedIn]);
 
-  const { upcoming, past } = useMemo(() => {
+  const { upcoming, past, donations } = useMemo(() => {
     const up: TicketRow[] = [];
     const pa: TicketRow[] = [];
+    const donations: TicketRow[] = [];
     for (const t of tickets) {
+      if (t.kind === "donation" || (t.eventLabel === "Meal donation" && t.status === "paid")) {
+        donations.push(t);
+        continue;
+      }
+      if (t.kind === "pending" && t.eventLabel === "Meal donation") {
+        donations.push(t);
+        continue;
+      }
       if (t.kind !== "ticket") {
         up.push(t);
         continue;
@@ -122,7 +139,7 @@ function HubInner() {
       if (t.checkedIn) pa.push(t);
       else up.push(t);
     }
-    return { upcoming: up, past: pa };
+    return { upcoming: up, past: pa, donations };
   }, [tickets]);
 
   return (
@@ -200,6 +217,23 @@ function HubInner() {
                       <p className="text-xs font-semibold text-muted">No past tickets</p>
                     ) : (
                       past.map((t) => <TicketCard key={t.code || t.orderId} t={t} />)
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold tracking-[0.24em] text-green uppercase">
+                    Donations
+                  </p>
+                  <div className="mt-2 space-y-2">
+                    {donations.length === 0 ? (
+                      <p className="text-xs font-semibold text-muted">
+                        No donations yet ·{" "}
+                        <Link href="/donate" className="text-green hover:underline">
+                          Give a meal
+                        </Link>
+                      </p>
+                    ) : (
+                      donations.map((t) => <TicketCard key={t.orderId} t={t} />)
                     )}
                   </div>
                 </div>

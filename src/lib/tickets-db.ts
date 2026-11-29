@@ -2,6 +2,10 @@ import { randomUUID } from "crypto";
 import { db } from "@/prisma/db";
 import { buildTicketCode, ticketVerifyUrl } from "@/lib/qr";
 import {
+  DONATION_TICKET_TYPE,
+  isDonationOrder,
+  isTicketOptionId,
+  orderLabel,
   parseTicketOption,
   ticketLabel,
   ticketPrice,
@@ -48,7 +52,38 @@ export async function createCashfreePendingOrder(input: {
   };
 }
 
-/** Mark Cashfree order paid and issue QR tickets (idempotent). */
+/** Create unpaid donation — no ticket QR, any amount. */
+export async function createCashfreeDonationOrder(input: {
+  amountRupees: number;
+  whatsapp: string;
+  clerkUserId: string;
+  cashfreeOrderId: string;
+}) {
+  const amountPaise = Math.round(input.amountRupees * 100);
+  const orderId = randomUUID();
+
+  await db.orm.public.Order.create({
+    id: orderId,
+    clerkUserId: input.clerkUserId,
+    whatsapp: input.whatsapp,
+    phone: input.whatsapp,
+    ticketType: DONATION_TICKET_TYPE,
+    quantity: 1,
+    amountPaise,
+    status: "pending",
+    cashfreeOrderId: input.cashfreeOrderId,
+  });
+
+  return {
+    orderId,
+    cashfreeOrderId: input.cashfreeOrderId,
+    eventLabel: orderLabel(DONATION_TICKET_TYPE),
+    amount: amountPaise / 100,
+    status: "pending" as const,
+  };
+}
+
+/** Mark Cashfree order paid and issue QR tickets (idempotent). Donations skip tickets. */
 export async function fulfillCashfreePaidOrder(input: {
   cashfreeOrderId: string;
   cashfreePaymentId?: string | null;
@@ -58,6 +93,36 @@ export async function fulfillCashfreePaidOrder(input: {
   }).first();
   if (!order) return { ok: false as const, error: "Order not found" };
 
+  const label = orderLabel(order.ticketType);
+  const donation = isDonationOrder(order.ticketType);
+
+  if (donation) {
+    if (order.status === "paid") {
+      return {
+        ok: true as const,
+        alreadyPaid: true,
+        orderId: order.id,
+        codes: [] as string[],
+        eventLabel: label,
+        amount: order.amountPaise / 100,
+        donation: true as const,
+      };
+    }
+    await db.orm.public.Order.where({ id: order.id }).update({
+      status: "paid",
+      cashfreePaymentId: input.cashfreePaymentId ?? order.cashfreePaymentId ?? null,
+    });
+    return {
+      ok: true as const,
+      alreadyPaid: false,
+      orderId: order.id,
+      codes: [] as string[],
+      eventLabel: label,
+      amount: order.amountPaise / 100,
+      donation: true as const,
+    };
+  }
+
   const existing = await db.orm.public.Ticket.where({ orderId: order.id }).all();
   if (order.status === "paid" && existing.length > 0) {
     return {
@@ -65,8 +130,9 @@ export async function fulfillCashfreePaidOrder(input: {
       alreadyPaid: true,
       orderId: order.id,
       codes: existing.map((t) => t.code),
-      eventLabel: ticketLabel(order.ticketType as TicketOptionId),
+      eventLabel: label,
       amount: order.amountPaise / 100,
+      donation: false as const,
     };
   }
 
@@ -98,8 +164,9 @@ export async function fulfillCashfreePaidOrder(input: {
     alreadyPaid: false,
     orderId: order.id,
     codes,
-    eventLabel: ticketLabel(order.ticketType as TicketOptionId),
+    eventLabel: label,
     amount: order.amountPaise / 100,
+    donation: false as const,
   };
 }
 
@@ -372,7 +439,7 @@ export async function checkInTicket(code: string) {
 export async function ticketsForClerkUser(clerkUserId: string) {
   const orders = await db.orm.public.Order.where({ clerkUserId }).all();
   const rows: Array<{
-    kind: "ticket" | "pending" | "rejected";
+    kind: "ticket" | "pending" | "rejected" | "donation";
     orderId: string;
     code?: string;
     eventLabel: string;
@@ -386,7 +453,21 @@ export async function ticketsForClerkUser(clerkUserId: string) {
   }> = [];
 
   for (const order of orders) {
-    const label = ticketLabel(order.ticketType as TicketOptionId);
+    const label = orderLabel(order.ticketType);
+    const donation = isDonationOrder(order.ticketType);
+
+    if (donation) {
+      rows.push({
+        kind: order.status === "paid" ? "donation" : "pending",
+        orderId: order.id,
+        eventLabel: label,
+        status: order.status,
+        amountPaise: order.amountPaise,
+        createdAt: order.createdAt,
+      });
+      continue;
+    }
+
     if (order.status === "pending_review" || order.status === "pending") {
       rows.push({
         kind: "pending",
@@ -418,7 +499,9 @@ export async function ticketsForClerkUser(clerkUserId: string) {
         kind: "ticket",
         orderId: order.id,
         code: t.code,
-        eventLabel: label,
+        eventLabel: isTicketOptionId(order.ticketType)
+          ? ticketLabel(order.ticketType)
+          : label,
         checkedIn: t.checkedIn,
         qrPayload: t.qrPayload,
         status: order.status,

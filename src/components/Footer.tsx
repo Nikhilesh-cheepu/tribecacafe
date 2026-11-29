@@ -21,7 +21,8 @@ function FooterInner() {
     path.startsWith("/checkout") ||
     path.startsWith("/admin") ||
     path.startsWith("/sign-in") ||
-    path.startsWith("/sign-up")
+    path.startsWith("/sign-up") ||
+    path.startsWith("/donate")
   ) {
     return null;
   }
@@ -61,19 +62,15 @@ function FooterInner() {
         >
           <p className="font-display text-xl tracking-tight text-ink">Feed someone hungry</p>
           <p className="mt-1.5 text-xs font-semibold leading-relaxed text-muted">
-            A small gift covers a warm plate for someone who needs it. Message us and we&apos;ll
-            put it on a table.
+            Give any amount online. It lands as a meal for someone who needs it — and stays in
+            your donation history.
           </p>
-          <a
-            href={`${brand.whatsappUrl}?text=${encodeURIComponent(
-              "Hi Tribeca — I'd like to donate a meal for someone hungry.",
-            )}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/donate"
             className="mt-3 inline-flex rounded-full bg-green px-4 py-2 text-xs font-extrabold text-black transition hover:bg-orange"
           >
-            Donate via WhatsApp
-          </a>
+            Donate & pay
+          </Link>
         </section>
 
         <nav

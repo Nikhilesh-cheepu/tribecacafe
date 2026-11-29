@@ -36,7 +36,11 @@ function SuccessBody() {
         }
         if (data.paid) {
           setStatus("paid");
-          setMessage("Payment received. Your QR is in My tickets.");
+          setMessage(
+            data.eventLabel === "Meal donation"
+              ? "Donation received. It’s saved in My tickets → Donations."
+              : "Payment received. Your QR is in My tickets.",
+          );
           return;
         }
         setStatus("pending");

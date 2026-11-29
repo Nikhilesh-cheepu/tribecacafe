@@ -91,6 +91,12 @@ export function ticketOptionId(
   return eventId;
 }
 
+export const DONATION_TICKET_TYPE = "donation" as const;
+
+export function isDonationOrder(ticketType: string) {
+  return ticketType === DONATION_TICKET_TYPE;
+}
+
 export function ticketLabel(id: TicketOptionId) {
   const { eventId, mode } = parseTicketOption(id);
   if (eventId === "weekend") {
@@ -98,6 +104,12 @@ export function ticketLabel(id: TicketOptionId) {
   }
   const name = getEvent(eventId).name;
   return mode === "couple" ? `${name} · Couple` : `${name} · Single`;
+}
+
+export function orderLabel(ticketType: string) {
+  if (isDonationOrder(ticketType)) return "Meal donation";
+  if (isTicketOptionId(ticketType)) return ticketLabel(ticketType);
+  return ticketType;
 }
 
 export function ticketPrice(id: TicketOptionId) {
