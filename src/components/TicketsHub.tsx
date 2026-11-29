@@ -21,12 +21,15 @@ type TicketRow = {
 type Tab = "book" | "mine";
 
 function TicketCard({ t }: { t: TicketRow }) {
-  const paymentPending = t.status === "pay_at_venue" || t.status === "pending";
+  const paymentPending =
+    t.status === "pay_at_venue" || t.status === "pending" || t.status === "pending_review";
   const badge = t.checkedIn
     ? { label: "Used", className: "bg-orange text-black" }
-    : paymentPending
-      ? { label: "Payment pending", className: "bg-blue text-white" }
-      : { label: "Paid", className: "bg-green text-black" };
+    : t.status === "pending"
+      ? { label: "Pay online", className: "bg-blue text-white" }
+      : paymentPending
+        ? { label: "Payment pending", className: "bg-blue text-white" }
+        : { label: "Paid", className: "bg-green text-black" };
 
   return (
     <article className="rounded-xl border border-line bg-bg-2 p-3">
@@ -41,7 +44,13 @@ function TicketCard({ t }: { t: TicketRow }) {
         </span>
       </div>
       {paymentPending && !t.checkedIn ? (
-        <p className="mt-1.5 text-[11px] font-bold text-muted">Pay at venue</p>
+        <p className="mt-1.5 text-[11px] font-bold text-muted">
+          {t.status === "pending"
+            ? "Complete Cashfree payment to unlock QR"
+            : t.status === "pay_at_venue"
+              ? "Pay at venue"
+              : "Awaiting confirmation"}
+        </p>
       ) : null}
       {t.qrDataUrl ? (
         <div className="mx-auto mt-2 w-fit rounded-lg bg-white p-1.5">

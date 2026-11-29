@@ -239,7 +239,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
             href={`/checkout?ticket=${checkoutId}&qty=${qty}`}
             className="rounded-full bg-orange px-5 py-2.5 text-sm font-extrabold text-black transition hover:bg-pink hover:text-white"
           >
-            Buy · pay at venue
+            Buy tickets
           </Link>
         </div>
       </div>

@@ -1,74 +1,98 @@
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import {
+  appBaseUrl,
+  cashfreeCustomerId,
+  cashfreeMode,
+  getCashfree,
+} from "@/lib/cashfree";
 import { isTicketOptionId, ticketLabel, ticketPrice } from "@/lib/tickets";
+import { createCashfreePendingOrder } from "@/lib/tickets-db";
+
+function normalizeWa(raw: string) {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  return digits.slice(-10);
+}
 
 export async function POST(req: Request) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Login required" }, { status: 401 });
+  }
+
   const body = await req.json().catch(() => null);
   const ticketType = body?.ticketType;
   const quantity = Number(body?.quantity ?? 1);
+  const wa = normalizeWa(String(body?.whatsapp || body?.phone || ""));
 
   if (!isTicketOptionId(ticketType) || !Number.isFinite(quantity) || quantity < 1 || quantity > 10) {
     return NextResponse.json({ error: "Invalid ticket" }, { status: 400 });
   }
-
-  const name = ticketLabel(ticketType);
-  const amount = ticketPrice(ticketType) * quantity;
-  const orderId = `tc_${ticketType}_${Date.now()}`;
-
-  const appId = process.env.CASHFREE_APP_ID;
-  const secret = process.env.CASHFREE_SECRET_KEY;
-  const env = process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
-
-  if (!appId || !secret) {
-    return NextResponse.json({
-      demo: true,
-      orderId,
-      amount,
-      message: "Payment gateway not configured",
-    });
+  if (!wa) {
+    return NextResponse.json({ error: "Need WhatsApp number" }, { status: 400 });
   }
 
-  const base =
-    env === "production"
-      ? "https://api.cashfree.com/pg"
-      : "https://sandbox.cashfree.com/pg";
+  const amount = ticketPrice(ticketType) * quantity;
+  const cashfreeOrderId = `tc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const base = appBaseUrl();
 
-  const returnUrl =
-    (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000") +
-    `/tickets?paid=1&order=${orderId}`;
+  try {
+    const booked = await createCashfreePendingOrder({
+      ticketType,
+      whatsapp: wa,
+      clerkUserId: userId,
+      quantity,
+      cashfreeOrderId,
+    });
 
-  const res = await fetch(`${base}/orders`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-client-id": appId,
-      "x-client-secret": secret,
-      "x-api-version": "2023-08-01",
-    },
-    body: JSON.stringify({
-      order_id: orderId,
+    const cashfree = getCashfree();
+    const response = await cashfree.PGCreateOrder({
+      order_id: cashfreeOrderId,
       order_amount: amount,
       order_currency: "INR",
-      order_note: name,
+      order_note: ticketLabel(ticketType),
       customer_details: {
-        customer_id: `guest_${Date.now()}`,
-        customer_phone: "9999999999",
+        customer_id: cashfreeCustomerId(userId),
+        customer_phone: wa,
       },
-      order_meta: { return_url: returnUrl },
-    }),
-  });
+      order_meta: {
+        return_url: `${base}/checkout/success`,
+        notify_url: `${base}/api/webhooks/cashfree`,
+      },
+      order_tags: {
+        ticketType,
+        dbOrderId: booked.orderId,
+      },
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
+    const data = response.data;
+    const paymentSessionId = data?.payment_session_id;
+    if (!paymentSessionId) {
+      return NextResponse.json(
+        { error: "Cashfree did not return a payment session" },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json({
+      orderId: booked.orderId,
+      cashfreeOrderId,
+      amount,
+      paymentSessionId,
+      env: cashfreeMode(),
+    });
+  } catch (e: unknown) {
+    const err = e as { response?: { data?: { message?: string } }; message?: string };
+    console.error("[payments/create]", err.response?.data || err);
     return NextResponse.json(
-      { error: data.message || "Could not create payment" },
+      {
+        error:
+          err.response?.data?.message ||
+          err.message ||
+          "Could not create payment",
+      },
       { status: 502 },
     );
   }
-
-  return NextResponse.json({
-    orderId,
-    amount,
-    paymentSessionId: data.payment_session_id,
-    env,
-  });
 }

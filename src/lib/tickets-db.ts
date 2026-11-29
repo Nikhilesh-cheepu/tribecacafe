@@ -15,6 +15,94 @@ export type OrderStatus =
   | "rejected"
   | "pending";
 
+/** Create unpaid online order — tickets issued after Cashfree confirms PAID. */
+export async function createCashfreePendingOrder(input: {
+  ticketType: TicketOptionId;
+  whatsapp: string;
+  clerkUserId: string;
+  quantity?: number;
+  cashfreeOrderId: string;
+}) {
+  const quantity = input.quantity ?? 1;
+  const amountPaise = ticketPrice(input.ticketType) * 100 * quantity;
+  const orderId = randomUUID();
+
+  await db.orm.public.Order.create({
+    id: orderId,
+    clerkUserId: input.clerkUserId,
+    whatsapp: input.whatsapp,
+    phone: input.whatsapp,
+    ticketType: input.ticketType,
+    quantity,
+    amountPaise,
+    status: "pending",
+    cashfreeOrderId: input.cashfreeOrderId,
+  });
+
+  return {
+    orderId,
+    cashfreeOrderId: input.cashfreeOrderId,
+    eventLabel: ticketLabel(input.ticketType),
+    amount: amountPaise / 100,
+    status: "pending" as const,
+  };
+}
+
+/** Mark Cashfree order paid and issue QR tickets (idempotent). */
+export async function fulfillCashfreePaidOrder(input: {
+  cashfreeOrderId: string;
+  cashfreePaymentId?: string | null;
+}) {
+  const order = await db.orm.public.Order.where({
+    cashfreeOrderId: input.cashfreeOrderId,
+  }).first();
+  if (!order) return { ok: false as const, error: "Order not found" };
+
+  const existing = await db.orm.public.Ticket.where({ orderId: order.id }).all();
+  if (order.status === "paid" && existing.length > 0) {
+    return {
+      ok: true as const,
+      alreadyPaid: true,
+      orderId: order.id,
+      codes: existing.map((t) => t.code),
+      eventLabel: ticketLabel(order.ticketType as TicketOptionId),
+      amount: order.amountPaise / 100,
+    };
+  }
+
+  const codes: string[] = existing.map((t) => t.code);
+  if (existing.length === 0) {
+    for (let i = 0; i < order.quantity; i++) {
+      const code = buildTicketCode();
+      const qrPayload = ticketVerifyUrl(code);
+      await db.orm.public.Ticket.create({
+        id: randomUUID(),
+        orderId: order.id,
+        code,
+        eventKey: order.ticketType,
+        whatsapp: order.whatsapp,
+        qrPayload,
+        checkedIn: false,
+      });
+      codes.push(code);
+    }
+  }
+
+  await db.orm.public.Order.where({ id: order.id }).update({
+    status: "paid",
+    cashfreePaymentId: input.cashfreePaymentId ?? order.cashfreePaymentId ?? null,
+  });
+
+  return {
+    ok: true as const,
+    alreadyPaid: false,
+    orderId: order.id,
+    codes,
+    eventLabel: ticketLabel(order.ticketType as TicketOptionId),
+    amount: order.amountPaise / 100,
+  };
+}
+
 /** Reserve seat — guest pays cash/UPI at the cafe. Always stores phone. */
 export async function createVenueBooking(input: {
   ticketType: TicketOptionId;
@@ -299,7 +387,7 @@ export async function ticketsForClerkUser(clerkUserId: string) {
 
   for (const order of orders) {
     const label = ticketLabel(order.ticketType as TicketOptionId);
-    if (order.status === "pending_review") {
+    if (order.status === "pending_review" || order.status === "pending") {
       rows.push({
         kind: "pending",
         orderId: order.id,

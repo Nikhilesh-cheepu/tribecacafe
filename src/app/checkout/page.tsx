@@ -1,9 +1,10 @@
 "use client";
 
+import { load } from "@cashfreepayments/cashfree-js";
 import { Show, SignInButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { Nav } from "@/components/Nav";
 import {
   BOTH_EVENTS_SAVE,
@@ -48,10 +49,85 @@ function CheckoutBody() {
   const [qty, setQty] = useState(initialQty);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cashfreeRef = useRef<Awaited<ReturnType<typeof load>> | null>(null);
 
   const total = useMemo(() => ticket.price * qty, [ticket.price, qty]);
 
-  async function onBook() {
+  async function ensureCashfree(mode: "sandbox" | "production") {
+    if (!cashfreeRef.current) {
+      cashfreeRef.current = await load({ mode });
+    }
+    return cashfreeRef.current;
+  }
+
+  async function verifyPaid(orderId: string) {
+    const res = await fetch("/api/payments/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Could not verify payment");
+    return data as { paid: boolean; status: string };
+  }
+
+  async function onPayOnline() {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setError("Enter WhatsApp number");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/payments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticketType: ticketId,
+          whatsapp: digits.slice(-10),
+          quantity: qty,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not start payment");
+
+      const cashfree = await ensureCashfree(
+        data.env === "production" ? "production" : "sandbox",
+      );
+      if (!cashfree) throw new Error("Payment UI failed to load");
+
+      const result = (await cashfree.checkout({
+        paymentSessionId: data.paymentSessionId,
+        redirectTarget: "_modal",
+      })) as {
+        error?: unknown;
+        redirect?: boolean;
+        paymentDetails?: unknown;
+      };
+
+      if (result.error) {
+        setError("Payment was not completed. You can try again.");
+        return;
+      }
+      if (result.redirect) return;
+
+      if (result.paymentDetails) {
+        const verified = await verifyPaid(data.orderId);
+        if (verified.paid) {
+          router.push(`/checkout/success?order_id=${encodeURIComponent(data.cashfreeOrderId)}`);
+          return;
+        }
+        setError(`Payment status: ${verified.status}. If money was deducted, wait a moment then check My tickets.`);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function onPayAtVenue() {
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) {
       setError("Enter WhatsApp number");
@@ -133,10 +209,6 @@ function CheckoutBody() {
           </div>
         </div>
 
-        <p className="mt-3 text-xs font-semibold text-muted">
-          Pay at venue · saves to My tickets as payment pending
-        </p>
-
         <label className="mt-3 block">
           <span className="text-[10px] font-bold tracking-wide text-green uppercase">
             WhatsApp number
@@ -164,11 +236,20 @@ function CheckoutBody() {
 
           <button
             type="button"
-            onClick={onBook}
+            onClick={onPayOnline}
             disabled={loading || !isSignedIn}
             className="w-full rounded-full bg-green px-5 py-3 text-sm font-extrabold text-black transition hover:bg-orange disabled:opacity-40"
           >
-            {loading ? "Saving…" : `Buy · ₹${total} · pay at venue`}
+            {loading ? "Opening pay…" : `Pay ₹${total} online`}
+          </button>
+
+          <button
+            type="button"
+            onClick={onPayAtVenue}
+            disabled={loading || !isSignedIn}
+            className="w-full rounded-full border border-line px-5 py-2.5 text-sm font-extrabold text-muted transition hover:text-ink disabled:opacity-40"
+          >
+            Or book · pay at venue
           </button>
 
           {error ? <p className="text-sm font-semibold text-red">{error}</p> : null}

@@ -30,9 +30,10 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display text-xl text-ink">Payments</h2>
             <p className="mt-2">
-              Ticket payments are collected via UPI using our merchant QR while we finish a full
-              payment gateway. We do not store your UPI PIN. You may share a UTR and optional payment
-              screenshot for verification; ticket status stays in My tickets after admin approval.
+              Ticket payments are processed online via Cashfree Payment Gateway (UPI, cards, net
+              banking where enabled). You can also book and pay at the venue. We do not store card
+              numbers or UPI PINs. Order and ticket status appear in My tickets after payment is
+              confirmed.
             </p>
           </section>
           <section>
