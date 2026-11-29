@@ -18,7 +18,7 @@ function backFor(path: string): { href: string; label: string } | null {
   return { href: "/", label: "Home" };
 }
 
-function AuthControls() {
+function AuthControls({ cinema }: { cinema?: boolean }) {
   const { user } = useUser();
   const admin = isAdminUser(user);
 
@@ -28,7 +28,11 @@ function AuthControls() {
         <SignInButton mode="modal">
           <button
             type="button"
-            className="rounded-full border border-line px-3 py-1.5 text-xs font-bold text-ink"
+            className={
+              cinema
+                ? "px-2 py-1.5 text-[11px] font-bold tracking-[0.14em] text-white/70 uppercase transition hover:text-white"
+                : "rounded-full border border-line px-3 py-1.5 text-xs font-bold text-ink"
+            }
           >
             Login
           </button>
@@ -38,7 +42,11 @@ function AuthControls() {
         {admin ? (
           <Link
             href="/admin"
-            className="rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide text-orange transition hover:text-ink"
+            className={
+              cinema
+                ? "px-2 py-1.5 text-[11px] font-bold tracking-[0.14em] text-cinema-yellow uppercase"
+                : "rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide text-orange transition hover:text-ink"
+            }
           >
             Admin
           </Link>
@@ -76,11 +84,64 @@ function AuthControls() {
 function NavInner() {
   const path = usePathname();
   const back = backFor(path);
+  const cinema = path === "/";
   const onTickets =
     path.startsWith("/tickets") ||
     path.startsWith("/checkout") ||
     path.startsWith("/my-tickets") ||
     path.startsWith("/ticket");
+
+  if (cinema) {
+    return (
+      <motion.header
+        initial={{ y: -16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="fixed inset-x-0 top-0 z-40"
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src={brand.logoWhite}
+              alt="Tribeca Cafe"
+              width={32}
+              height={46}
+              className="h-8 w-auto"
+              priority
+            />
+            <span className="font-cinema text-lg tracking-[0.12em] text-white">TRIBECA</span>
+          </Link>
+
+          <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
+            {[
+              { href: "/#about", label: "About" },
+              { href: "/#gallery", label: "Gallery" },
+              { href: "/visit", label: "Visit" },
+              { href: "/#tickets", label: "Events" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase transition hover:text-cinema-yellow"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/tickets"
+              className="border border-white px-4 py-2 text-[11px] font-extrabold tracking-[0.16em] text-white uppercase transition hover:bg-white hover:text-black"
+            >
+              Get Tickets
+            </Link>
+            <AuthControls cinema />
+          </div>
+        </div>
+      </motion.header>
+    );
+  }
 
   return (
     <motion.header

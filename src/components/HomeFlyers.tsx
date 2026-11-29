@@ -11,7 +11,7 @@ import { ScrollReveal } from "./ScrollReveal";
 const SWIPE = 70;
 
 /** Home preview of ticket flyers — taps through to /tickets. */
-export function HomeFlyers() {
+export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
   const [events, setEvents] = useState<CatalogEvent[]>(EVENTS);
   const [index, setIndex] = useState(0);
   const x = useMotionValue(0);
@@ -52,17 +52,19 @@ export function HomeFlyers() {
 
   return (
     <section className="relative z-10 mx-auto max-w-lg px-5 py-7 text-center">
-      <ScrollReveal>
-        <p className="text-[10px] font-extrabold tracking-[0.24em] text-green uppercase">
-          Upcoming
-        </p>
-        <h2 className="font-display mt-2 text-[clamp(1.55rem,6vw,2.15rem)] leading-[1.15] tracking-tight text-ink">
-          Meanwhile, our tickets are ready for the next event.
-        </h2>
-        <p className="mt-2 text-sm font-semibold text-muted">Swipe the cover · tap to book</p>
-      </ScrollReveal>
+      {!embedded ? (
+        <ScrollReveal>
+          <p className="text-[10px] font-extrabold tracking-[0.24em] text-green uppercase">
+            Upcoming
+          </p>
+          <h2 className="font-display mt-2 text-[clamp(1.55rem,6vw,2.15rem)] leading-[1.15] tracking-tight text-ink">
+            Meanwhile, our tickets are ready for the next event.
+          </h2>
+          <p className="mt-2 text-sm font-semibold text-muted">Swipe the cover · tap to book</p>
+        </ScrollReveal>
+      ) : null}
 
-      <ScrollReveal delay={0.08} className="mt-5">
+      <ScrollReveal delay={embedded ? 0 : 0.08} className={embedded ? "mt-2" : "mt-5"}>
         <Link href="/tickets" className="block">
           <motion.div
             style={{ x }}
@@ -74,7 +76,9 @@ export function HomeFlyers() {
               else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
               else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
             }}
-            className="relative mx-auto aspect-[4/5] w-[88%] max-h-[48svh] cursor-grab overflow-hidden rounded-2xl border border-line shadow-[var(--shadow)] active:cursor-grabbing"
+            className={`relative mx-auto aspect-[4/5] w-[88%] max-h-[48svh] cursor-grab overflow-hidden border border-line active:cursor-grabbing ${
+              embedded ? "rounded-none shadow-none" : "rounded-2xl shadow-[var(--shadow)]"
+            }`}
           >
             {event.flyerUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -111,9 +115,13 @@ export function HomeFlyers() {
 
         <Link
           href="/tickets"
-          className="mt-5 inline-flex rounded-full bg-green px-6 py-2.5 text-sm font-extrabold text-black transition hover:bg-orange"
+          className={
+            embedded
+              ? "mt-5 inline-flex border border-white px-6 py-2.5 text-[11px] font-extrabold tracking-[0.16em] text-white uppercase transition hover:bg-white hover:text-black"
+              : "mt-5 inline-flex rounded-full bg-green px-6 py-2.5 text-sm font-extrabold text-black transition hover:bg-orange"
+          }
         >
-          See tickets & buy
+          {embedded ? "See tickets & buy" : "See tickets & buy"}
         </Link>
       </ScrollReveal>
     </section>

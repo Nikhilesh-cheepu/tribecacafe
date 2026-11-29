@@ -31,13 +31,11 @@ function FooterInner() {
     return null;
   }
 
+  const wide = path === "/" || path.startsWith("/visit");
+
   return (
-    <footer className="relative mt-auto bg-bg-2">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-bg to-transparent"
-        aria-hidden
-      />
-      <div className="mx-auto max-w-lg px-5 py-8 md:max-w-xl md:px-6">
+    <footer className="relative mt-auto border-t border-white/10 bg-black">
+      <div className={`mx-auto px-5 py-10 md:px-8 ${wide ? "max-w-6xl" : "max-w-lg md:max-w-xl"}`}>
         <div className="flex items-start gap-3">
           <Image
             src={brand.logoWhite}
@@ -47,7 +45,7 @@ function FooterInner() {
             className="h-11 w-auto shrink-0 opacity-95"
           />
           <div>
-            <p className="font-display text-lg tracking-tight text-ink">{brand.name}</p>
+            <p className="font-cinema text-2xl tracking-wide text-ink">TRIBECA</p>
             <p className="mt-0.5 text-xs font-semibold text-muted">{brand.hours.label}</p>
             <p className="mt-0.5 text-xs font-semibold text-muted">{brand.address}</p>
           </div>

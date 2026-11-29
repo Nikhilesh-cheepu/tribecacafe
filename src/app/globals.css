@@ -10,6 +10,7 @@
   --blue: #42a5f5;
   --orange: #ffa726;
   --red: #ef5350;
+  --cinema-yellow: #f0d74a;
   --line: rgba(255, 255, 255, 0.12);
   --shadow: 0 24px 60px -30px rgba(236, 64, 122, 0.35);
 }
@@ -24,9 +25,11 @@
   --color-blue: var(--blue);
   --color-orange: var(--orange);
   --color-red: var(--red);
+  --color-cinema-yellow: var(--cinema-yellow);
   --color-line: var(--line);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --font-cinema: var(--font-cinema);
 }
 
 * {
@@ -55,6 +58,29 @@ body {
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.01em;
+}
+
+.font-cinema {
+  font-family: var(--font-cinema), Impact, Haettenschweiler, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cinema-grain {
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.cinema-tickets .font-display {
+  font-family: var(--font-cinema), Impact, Haettenschweiler, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cinema-tickets section {
+  max-width: 42rem;
 }
 
 .kinetic-gradient-text {
