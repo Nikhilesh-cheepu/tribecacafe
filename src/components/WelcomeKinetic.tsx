@@ -1,13 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { GoogleMapsIcon, InstagramIcon } from "./BrandIcons";
+import { HomeFlyers } from "./HomeFlyers";
 import {
   BuddyChef,
   BuddySocial,
-  BuddyTickets,
   BuddyWelcome,
 } from "./SectionBuddies";
 import { ScrollReveal } from "./ScrollReveal";
@@ -76,28 +75,8 @@ export function WelcomeKinetic() {
         </ScrollReveal>
       </section>
 
-      {/* 3 — Tickets (no prices) */}
-      <section className="relative z-10 mx-auto max-w-lg px-5 py-7 text-center">
-        <ScrollReveal>
-          <BuddyTickets />
-        </ScrollReveal>
-        <ScrollReveal delay={0.06} className="mt-1.5">
-          <h2 className="font-display text-[clamp(1.55rem,6vw,2.15rem)] leading-[1.15] tracking-tight text-ink">
-            Meanwhile, our tickets are ready for the next event.
-          </h2>
-          <p className="mt-2 text-sm font-semibold text-muted">
-            Make sure to go and book.
-          </p>
-        </ScrollReveal>
-        <ScrollReveal delay={0.1} className="mt-4">
-          <Link
-            href="/tickets"
-            className="inline-flex rounded-full bg-green px-6 py-2.5 text-sm font-extrabold text-black transition hover:bg-orange"
-          >
-            Book now
-          </Link>
-        </ScrollReveal>
-      </section>
+      {/* 3 — Ticket flyer preview → /tickets */}
+      <HomeFlyers />
 
       {/* 4 — Social */}
       <section className="relative z-10 mx-auto max-w-lg px-5 pt-7 pb-10 text-center">

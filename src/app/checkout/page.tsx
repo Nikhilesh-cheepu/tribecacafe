@@ -4,36 +4,37 @@ import { load } from "@cashfreepayments/cashfree-js";
 import { Show, SignInButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Nav } from "@/components/Nav";
 import {
   BOTH_EVENTS_SAVE,
   COUPLE_NOTE,
+  EVENTS,
   WEEKEND,
   getEvent,
   isTicketOptionId,
   parseTicketOption,
   ticketLabel,
   ticketPrice,
-  type TicketOptionId,
+  type CatalogEvent,
 } from "@/lib/tickets";
 
-function ticketMeta(id: TicketOptionId) {
+function ticketMeta(id: string, catalog: CatalogEvent[]) {
   const { eventId, mode } = parseTicketOption(id);
   if (eventId === "weekend") {
     return {
-      name: ticketLabel(id),
+      name: ticketLabel(id, catalog),
       line: `${WEEKEND.days} · save ₹${BOTH_EVENTS_SAVE}`,
       couple: mode === "couple",
-      price: ticketPrice(id),
+      price: ticketPrice(id, catalog),
     };
   }
-  const e = getEvent(eventId);
+  const e = getEvent(eventId, catalog);
   return {
-    name: ticketLabel(id),
-    line: `${e.day} · ${e.date}`,
+    name: ticketLabel(id, catalog),
+    line: e ? `${e.day} · ${e.date}` : eventId,
     couple: mode === "couple",
-    price: ticketPrice(id),
+    price: ticketPrice(id, catalog),
   };
 }
 
@@ -41,8 +42,9 @@ function CheckoutBody() {
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.get("ticket");
-  const ticketId: TicketOptionId = isTicketOptionId(raw) ? raw : "folk";
-  const ticket = ticketMeta(ticketId);
+  const ticketId = isTicketOptionId(raw) ? raw : "folk";
+  const [catalog, setCatalog] = useState<CatalogEvent[]>(EVENTS);
+  const ticket = ticketMeta(ticketId, catalog);
   const initialQty = Math.min(10, Math.max(1, Number(params.get("qty") || 1) || 1));
   const { isSignedIn } = useAuth();
   const [phone, setPhone] = useState("");
@@ -50,6 +52,24 @@ function CheckoutBody() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cashfreeRef = useRef<Awaited<ReturnType<typeof load>> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/events");
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data.events) && data.events.length) {
+          setCatalog(data.events);
+        }
+      } catch {
+        /* seed */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const total = useMemo(() => ticket.price * qty, [ticket.price, qty]);
 

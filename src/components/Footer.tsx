@@ -22,7 +22,8 @@ function FooterInner() {
     path.startsWith("/admin") ||
     path.startsWith("/sign-in") ||
     path.startsWith("/sign-up") ||
-    path.startsWith("/donate")
+    path.startsWith("/donate") ||
+    path.startsWith("/account")
   ) {
     return null;
   }

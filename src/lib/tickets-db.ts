@@ -9,7 +9,6 @@ import {
   parseTicketOption,
   ticketLabel,
   ticketPrice,
-  type TicketOptionId,
 } from "@/lib/tickets";
 
 export type OrderStatus =
@@ -21,14 +20,17 @@ export type OrderStatus =
 
 /** Create unpaid online order — tickets issued after Cashfree confirms PAID. */
 export async function createCashfreePendingOrder(input: {
-  ticketType: TicketOptionId;
+  ticketType: string;
   whatsapp: string;
   clerkUserId: string;
   quantity?: number;
   cashfreeOrderId: string;
+  amountPaise?: number;
+  eventLabel?: string;
 }) {
   const quantity = input.quantity ?? 1;
-  const amountPaise = ticketPrice(input.ticketType) * 100 * quantity;
+  const amountPaise =
+    input.amountPaise ?? ticketPrice(input.ticketType) * 100 * quantity;
   const orderId = randomUUID();
 
   await db.orm.public.Order.create({
@@ -46,7 +48,7 @@ export async function createCashfreePendingOrder(input: {
   return {
     orderId,
     cashfreeOrderId: input.cashfreeOrderId,
-    eventLabel: ticketLabel(input.ticketType),
+    eventLabel: input.eventLabel ?? orderLabel(input.ticketType),
     amount: amountPaise / 100,
     status: "pending" as const,
   };
@@ -172,7 +174,7 @@ export async function fulfillCashfreePaidOrder(input: {
 
 /** Reserve seat — guest pays cash/UPI at the cafe. Always stores phone. */
 export async function createVenueBooking(input: {
-  ticketType: TicketOptionId;
+  ticketType: string;
   whatsapp: string;
   clerkUserId: string;
   quantity?: number;
@@ -225,7 +227,7 @@ export async function createVenueBooking(input: {
 }
 
 export async function createPendingUpiOrder(input: {
-  ticketType: TicketOptionId;
+  ticketType: string;
   whatsapp: string;
   clerkUserId: string;
   quantity?: number;
@@ -281,7 +283,7 @@ export async function approvePendingOrder(orderId: string) {
       ok: true as const,
       orderId,
       codes: existing.map((t) => t.code),
-      eventLabel: ticketLabel(order.ticketType as TicketOptionId),
+      eventLabel: ticketLabel(order.ticketType ),
       alreadyIssued: true,
     };
   }
@@ -308,7 +310,7 @@ export async function approvePendingOrder(orderId: string) {
     ok: true as const,
     orderId,
     codes,
-    eventLabel: ticketLabel(order.ticketType as TicketOptionId),
+    eventLabel: ticketLabel(order.ticketType ),
     whatsapp: order.whatsapp,
     alreadyIssued: false,
   };
@@ -326,7 +328,7 @@ export async function rejectPendingOrder(orderId: string) {
 
 /** @deprecated Prefer createPendingUpiOrder + approvePendingOrder */
 export async function issuePaidTicket(input: {
-  ticketType: TicketOptionId;
+  ticketType: string;
   whatsapp: string;
   clerkUserId?: string | null;
   quantity?: number;
@@ -394,7 +396,7 @@ export async function markPaymentDone(code: string) {
       ok: true as const,
       alreadyPaid: true,
       amount: order.amountPaise / 100,
-      eventLabel: ticketLabel(ticket.eventKey as TicketOptionId),
+      eventLabel: ticketLabel(ticket.eventKey ),
       whatsapp: ticket.whatsapp,
     };
   }
@@ -403,7 +405,7 @@ export async function markPaymentDone(code: string) {
     ok: true as const,
     alreadyPaid: false,
     amount: order.amountPaise / 100,
-    eventLabel: ticketLabel(ticket.eventKey as TicketOptionId),
+    eventLabel: ticketLabel(ticket.eventKey ),
     whatsapp: ticket.whatsapp,
   };
 }

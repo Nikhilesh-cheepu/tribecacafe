@@ -6,7 +6,7 @@ import {
   listPendingOrders,
   rejectPendingOrder,
 } from "@/lib/tickets-db";
-import { ticketLabel, type TicketOptionId } from "@/lib/tickets";
+import { orderLabel } from "@/lib/tickets";
 import { selfSaveWhatsAppLink, ticketWhatsAppMessage } from "@/lib/whatsapp";
 import { ticketVerifyUrl } from "@/lib/qr";
 
@@ -31,7 +31,7 @@ export async function GET() {
     orders: pending.map((o) => ({
       id: o.id,
       ticketType: o.ticketType,
-      eventLabel: ticketLabel(o.ticketType as TicketOptionId),
+      eventLabel: orderLabel(o.ticketType),
       amount: o.amountPaise / 100,
       whatsapp: o.whatsapp,
       utr: o.utr,

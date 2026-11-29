@@ -1,15 +1,10 @@
-export type EventId = "folk" | "sundowner";
 export type TicketMode = "single" | "couple";
-/** Stored order/ticket keys */
-export type TicketOptionId =
-  | EventId
-  | "folk_couple"
-  | "sundowner_couple"
-  | "weekend"
-  | "weekend_couple";
+/** Any catalog ticket key: `{slug}`, `{slug}_couple`, `weekend`, `weekend_couple`. */
+export type TicketOptionId = string;
 
-export type EventTicket = {
-  id: EventId;
+/** Seed / fallback catalog (DB Event rows win when present). */
+export type CatalogEvent = {
+  id: string;
   name: string;
   day: string;
   date: string;
@@ -18,9 +13,16 @@ export type EventTicket = {
   blurb: string;
   accent: string;
   flyerGradient: string;
+  flyerUrl: string | null;
+  live?: boolean;
+  sortOrder?: number;
 };
 
-export const EVENTS: EventTicket[] = [
+/** @deprecated use CatalogEvent — kept for seed typing */
+export type EventTicket = CatalogEvent;
+export type EventId = "folk" | "sundowner";
+
+export const EVENTS: CatalogEvent[] = [
   {
     id: "folk",
     name: "Folk Night",
@@ -31,6 +33,7 @@ export const EVENTS: EventTicket[] = [
     blurb: "Live folk. Terrace loud. Kompally night one.",
     accent: "#EC407A",
     flyerGradient: "linear-gradient(160deg,#7CB342 0%,#000 45%,#EC407A 100%)",
+    flyerUrl: null,
   },
   {
     id: "sundowner",
@@ -42,18 +45,28 @@ export const EVENTS: EventTicket[] = [
     blurb: "Sunset pours. Soft close. Night two.",
     accent: "#42A5F5",
     flyerGradient: "linear-gradient(160deg,#42A5F5 0%,#000 42%,#FFA726 100%)",
+    flyerUrl: null,
   },
 ];
 
-/** ₹100 off when booking both events */
+/** ₹100 off when booking both of the first two live events */
 export const BOTH_EVENTS_SAVE = 100;
 
-export function bothEventsPrice(mode: TicketMode) {
-  const sum = EVENTS.reduce(
+export function bothEventsPriceFrom(
+  events: CatalogEvent[],
+  mode: TicketMode,
+) {
+  const pair = events.slice(0, 2);
+  if (pair.length < 2) return 0;
+  const sum = pair.reduce(
     (acc, e) => acc + (mode === "couple" ? e.couplePrice : e.singlePrice),
     0,
   );
-  return sum - BOTH_EVENTS_SAVE;
+  return Math.max(0, sum - BOTH_EVENTS_SAVE);
+}
+
+export function bothEventsPrice(mode: TicketMode) {
+  return bothEventsPriceFrom(EVENTS, mode);
 }
 
 export const WEEKEND = {
@@ -67,28 +80,26 @@ export const WEEKEND = {
 
 export const COUPLE_NOTE = "1 male + 1 female only";
 
-export function getEvent(id: EventId) {
-  return EVENTS.find((e) => e.id === id)!;
+export function getEvent(id: string, catalog: CatalogEvent[] = EVENTS) {
+  return catalog.find((e) => e.id === id) ?? null;
 }
 
-export function parseTicketOption(id: TicketOptionId): {
-  eventId: EventId | "weekend";
+export function parseTicketOption(id: string): {
+  eventId: string;
   mode: TicketMode;
 } {
-  if (id === "weekend") return { eventId: "weekend", mode: "single" };
-  if (id === "weekend_couple") return { eventId: "weekend", mode: "couple" };
-  if (id === "folk_couple") return { eventId: "folk", mode: "couple" };
-  if (id === "sundowner_couple") return { eventId: "sundowner", mode: "couple" };
+  if (id === "weekend" || id === "weekend_couple") {
+    return { eventId: "weekend", mode: id.endsWith("_couple") ? "couple" : "single" };
+  }
+  if (id.endsWith("_couple")) {
+    return { eventId: id.slice(0, -"_couple".length), mode: "couple" };
+  }
   return { eventId: id, mode: "single" };
 }
 
-export function ticketOptionId(
-  eventId: EventId | "weekend",
-  mode: TicketMode,
-): TicketOptionId {
+export function ticketOptionId(eventId: string, mode: TicketMode) {
   if (eventId === "weekend") return mode === "couple" ? "weekend_couple" : "weekend";
-  if (mode === "couple") return eventId === "folk" ? "folk_couple" : "sundowner_couple";
-  return eventId;
+  return mode === "couple" ? `${eventId}_couple` : eventId;
 }
 
 export const DONATION_TICKET_TYPE = "donation" as const;
@@ -97,35 +108,34 @@ export function isDonationOrder(ticketType: string) {
   return ticketType === DONATION_TICKET_TYPE;
 }
 
-export function ticketLabel(id: TicketOptionId) {
+export function ticketLabel(id: string, catalog: CatalogEvent[] = EVENTS) {
   const { eventId, mode } = parseTicketOption(id);
   if (eventId === "weekend") {
     return mode === "couple" ? "Both events · Couple" : "Both events · Single";
   }
-  const name = getEvent(eventId).name;
+  const name = getEvent(eventId, catalog)?.name || eventId;
   return mode === "couple" ? `${name} · Couple` : `${name} · Single`;
 }
 
-export function orderLabel(ticketType: string) {
+export function orderLabel(ticketType: string, catalog: CatalogEvent[] = EVENTS) {
   if (isDonationOrder(ticketType)) return "Meal donation";
-  if (isTicketOptionId(ticketType)) return ticketLabel(ticketType);
-  return ticketType;
+  return ticketLabel(ticketType, catalog);
 }
 
-export function ticketPrice(id: TicketOptionId) {
+export function ticketPrice(id: string, catalog: CatalogEvent[] = EVENTS) {
   const { eventId, mode } = parseTicketOption(id);
-  if (eventId === "weekend") return bothEventsPrice(mode);
-  const e = getEvent(eventId);
+  if (eventId === "weekend") return bothEventsPriceFrom(catalog, mode);
+  const e = getEvent(eventId, catalog);
+  if (!e) return 0;
   return mode === "couple" ? e.couplePrice : e.singlePrice;
 }
 
-export function isTicketOptionId(v: unknown): v is TicketOptionId {
-  return (
-    v === "folk" ||
-    v === "sundowner" ||
-    v === "folk_couple" ||
-    v === "sundowner_couple" ||
-    v === "weekend" ||
-    v === "weekend_couple"
-  );
+/** Legacy hardcoded ids still valid; also any `{slug}` / `{slug}_couple`. */
+export function isTicketOptionId(v: unknown): v is string {
+  if (typeof v !== "string" || !v) return false;
+  if (v === "donation") return false;
+  if (v === "weekend" || v === "weekend_couple") return true;
+  if (/^[a-z0-9][a-z0-9_-]{0,47}$/i.test(v)) return true;
+  if (/^[a-z0-9][a-z0-9_-]{0,40}_couple$/i.test(v)) return true;
+  return false;
 }

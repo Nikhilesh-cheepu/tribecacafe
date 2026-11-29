@@ -53,6 +53,11 @@ function AuthControls() {
               href="/tickets"
               labelIcon={<span aria-hidden>■</span>}
             />
+            <UserButton.Link
+              label="Settings"
+              href="/account"
+              labelIcon={<span aria-hidden>■</span>}
+            />
             {admin ? (
               <UserButton.Link
                 label="Admin scan"

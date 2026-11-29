@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { AdminCreateEvent } from "@/components/AdminCreateEvent";
 import { Nav } from "@/components/Nav";
 import { QrScanner } from "@/components/QrScanner";
 import { isAdminUser, parseTicketCodeFromScan } from "@/lib/admin";
@@ -21,10 +22,13 @@ type TicketInfo = {
   paymentPending?: boolean;
 };
 
+type AdminTab = "door" | "events";
+
 function AdminInner() {
   const { user, isLoaded } = useUser();
   const params = useSearchParams();
   const admin = isAdminUser(user);
+  const [tab, setTab] = useState<AdminTab>("door");
   const [code, setCode] = useState(params.get("code") || "");
   const [info, setInfo] = useState<TicketInfo | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -170,6 +174,30 @@ function AdminInner() {
           ← Back home
         </Link>
 
+        <div className="mt-6 flex rounded-full border border-line bg-bg-2 p-0.5">
+          {(
+            [
+              { id: "door" as const, label: "Door scan" },
+              { id: "events" as const, label: "Create tickets" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex-1 rounded-full px-3 py-2 text-xs font-extrabold transition ${
+                tab === t.id ? "bg-blue text-white" : "text-muted hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "events" ? <AdminCreateEvent /> : null}
+
+        {tab === "door" ? (
+          <>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-8">
           <QrScanner onScan={(c) => void lookup(c)} />
         </motion.div>
@@ -244,6 +272,8 @@ function AdminInner() {
         ) : null}
 
         {msg ? <p className="mt-4 text-sm font-bold text-pink">{msg}</p> : null}
+          </>
+        ) : null}
       </div>
     </main>
   );

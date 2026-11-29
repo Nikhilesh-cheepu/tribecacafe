@@ -6,6 +6,7 @@ import {
   cashfreeMode,
   getCashfree,
 } from "@/lib/cashfree";
+import { listLiveEvents } from "@/lib/events-db";
 import { isTicketOptionId, ticketLabel, ticketPrice } from "@/lib/tickets";
 import { createCashfreePendingOrder } from "@/lib/tickets-db";
 
@@ -33,7 +34,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Need WhatsApp number" }, { status: 400 });
   }
 
-  const amount = ticketPrice(ticketType) * quantity;
+  const catalog = await listLiveEvents();
+  const unit = ticketPrice(ticketType, catalog);
+  if (!unit || unit < 1) {
+    return NextResponse.json({ error: "Unknown ticket / event" }, { status: 400 });
+  }
+
+  const amount = unit * quantity;
   const cashfreeOrderId = `tc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const base = appBaseUrl();
 
@@ -44,6 +51,8 @@ export async function POST(req: Request) {
       clerkUserId: userId,
       quantity,
       cashfreeOrderId,
+      amountPaise: amount * 100,
+      eventLabel: ticketLabel(ticketType, catalog),
     });
 
     const cashfree = getCashfree();
@@ -51,7 +60,7 @@ export async function POST(req: Request) {
       order_id: cashfreeOrderId,
       order_amount: amount,
       order_currency: "INR",
-      order_note: ticketLabel(ticketType),
+      order_note: ticketLabel(ticketType, catalog),
       customer_details: {
         customer_id: cashfreeCustomerId(userId),
         customer_phone: wa,

@@ -6,7 +6,7 @@ import { Nav } from "@/components/Nav";
 import { brand } from "@/lib/brand";
 import { makeTicketQrDataUrl } from "@/lib/qr";
 import { findTicketByCode, findTicketWithOrder } from "@/lib/tickets-db";
-import { ticketLabel, type TicketOptionId } from "@/lib/tickets";
+import { orderLabel } from "@/lib/tickets";
 
 async function TicketBody({
   params,
@@ -22,8 +22,9 @@ async function TicketBody({
     withOrder?.order?.status === "pay_at_venue" ||
     withOrder?.order?.status === "pending";
 
-  const qrDataUrl = await makeTicketQrDataUrl(ticket.qrPayload);
-  const eventLabel = ticketLabel(ticket.eventKey as TicketOptionId);
+  const used = Boolean(ticket.checkedIn);
+  const qrDataUrl = used ? null : await makeTicketQrDataUrl(ticket.qrPayload);
+  const eventLabel = orderLabel(ticket.eventKey);
 
   return (
     <div className="mx-auto max-w-md px-4 pt-24 pb-16 text-center">
@@ -35,22 +36,31 @@ async function TicketBody({
         className="mx-auto h-16 w-auto"
       />
       <p className="mt-6 text-[11px] font-bold tracking-[0.22em] text-orange uppercase">
-        Your entry QR
+        {used ? "Ticket used" : "Your entry QR"}
       </p>
       <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">{eventLabel}</h1>
       <p className="mt-2 text-sm font-semibold text-muted">Code · {ticket.code}</p>
 
-      {paymentPending && !ticket.checkedIn ? (
+      {paymentPending && !used ? (
         <p className="mt-3 text-sm font-bold text-blue">Payment pending · pay at venue</p>
       ) : null}
 
-      <div className="mx-auto mt-8 inline-block rounded-[1.5rem] border border-line bg-white p-4 shadow-[var(--shadow)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qrDataUrl} alt={`QR ${ticket.code}`} className="h-56 w-56" />
-      </div>
+      {qrDataUrl ? (
+        <div className="mx-auto mt-8 inline-block rounded-[1.5rem] border border-line bg-white p-4 shadow-[var(--shadow)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qrDataUrl} alt={`QR ${ticket.code}`} className="h-56 w-56" />
+        </div>
+      ) : (
+        <div className="mx-auto mt-8 max-w-xs rounded-[1.5rem] border border-orange/40 bg-orange/10 px-4 py-10">
+          <p className="text-sm font-extrabold text-orange">QR disabled</p>
+          <p className="mt-2 text-xs font-semibold text-muted">
+            Already checked in by door staff. This code can&apos;t be reused.
+          </p>
+        </div>
+      )}
 
-      {ticket.checkedIn ? (
-        <p className="mt-4 text-sm font-bold text-green">Already checked in</p>
+      {used ? (
+        <p className="mt-4 text-sm font-bold text-orange">Checked in · entry complete</p>
       ) : (
         <p className="mt-4 text-sm font-semibold text-muted">Show this at Tribeca entry</p>
       )}

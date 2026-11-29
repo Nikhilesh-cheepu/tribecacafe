@@ -20,12 +20,13 @@ type TicketRow = {
 
 type Tab = "book" | "mine";
 
-function TicketCard({ t }: { t: TicketRow }) {
+function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
   const isDonation = t.kind === "donation" || t.eventLabel === "Meal donation";
+  const used = Boolean(t.checkedIn);
   const paymentPending =
     t.status === "pay_at_venue" || t.status === "pending" || t.status === "pending_review";
-  const badge = t.checkedIn
-    ? { label: "Used", className: "bg-orange text-black" }
+  const badge = used
+    ? { label: "Checked in", className: "bg-orange text-black" }
     : t.status === "pending"
       ? { label: "Pay online", className: "bg-blue text-white" }
       : paymentPending
@@ -33,6 +34,23 @@ function TicketCard({ t }: { t: TicketRow }) {
         : isDonation
           ? { label: "Donated", className: "bg-green text-black" }
           : { label: "Paid", className: "bg-green text-black" };
+
+  if (compact) {
+    return (
+      <article className="flex items-center justify-between gap-2 rounded-lg border border-line/80 bg-bg-2/80 px-3 py-2">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-ink">{t.eventLabel}</p>
+          <p className="text-[10px] font-semibold text-muted">
+            ₹{t.amount}
+            {t.code ? ` · ${t.code}` : ""}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.className}`}>
+          {badge.label}
+        </span>
+      </article>
+    );
+  }
 
   return (
     <article className="rounded-xl border border-line bg-bg-2 p-3">
@@ -49,7 +67,7 @@ function TicketCard({ t }: { t: TicketRow }) {
       {isDonation && t.status === "paid" ? (
         <p className="mt-1.5 text-[11px] font-bold text-muted">Thank you — meal gift recorded</p>
       ) : null}
-      {paymentPending && !t.checkedIn ? (
+      {paymentPending && !used ? (
         <p className="mt-1.5 text-[11px] font-bold text-muted">
           {isDonation
             ? "Complete payment to finish donation"
@@ -60,13 +78,21 @@ function TicketCard({ t }: { t: TicketRow }) {
                 : "Awaiting confirmation"}
         </p>
       ) : null}
-      {t.qrDataUrl ? (
+
+      {t.qrDataUrl && !used ? (
         <div className="mx-auto mt-2 w-fit rounded-lg bg-white p-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.qrDataUrl} alt={t.code || "ticket"} className="h-28 w-28" />
         </div>
       ) : null}
-      {t.ticketPageUrl ? (
+
+      {used ? (
+        <p className="mt-2 text-center text-[11px] font-bold text-orange">
+          QR disabled · already checked in
+        </p>
+      ) : null}
+
+      {t.ticketPageUrl && !used ? (
         <Link href={t.ticketPageUrl} className="mt-1.5 block text-center text-[11px] font-bold text-pink">
           Open ticket →
         </Link>
@@ -87,6 +113,7 @@ function HubInner() {
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pastOpen, setPastOpen] = useState(false);
 
   useEffect(() => {
     if (booked || params.get("tab") === "mine" || params.get("tab") === "upcoming") {
@@ -208,18 +235,33 @@ function HubInner() {
                     )}
                   </div>
                 </div>
+
                 <div>
-                  <p className="text-[10px] font-extrabold tracking-[0.24em] text-muted uppercase">
-                    Past
-                  </p>
-                  <div className="mt-2 space-y-2">
-                    {past.length === 0 ? (
-                      <p className="text-xs font-semibold text-muted">No past tickets</p>
-                    ) : (
-                      past.map((t) => <TicketCard key={t.code || t.orderId} t={t} />)
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPastOpen((v) => !v)}
+                    className="flex w-full items-center justify-between"
+                  >
+                    <p className="text-[10px] font-extrabold tracking-[0.24em] text-muted uppercase">
+                      Past · {past.length}
+                    </p>
+                    <span className="text-[11px] font-bold text-muted">
+                      {pastOpen ? "Hide" : "Show"}
+                    </span>
+                  </button>
+                  {pastOpen ? (
+                    <div className="mt-2 space-y-1.5">
+                      {past.length === 0 ? (
+                        <p className="text-xs font-semibold text-muted">No past tickets</p>
+                      ) : (
+                        past.map((t) => (
+                          <TicketCard key={t.code || t.orderId} t={t} compact />
+                        ))
+                      )}
+                    </div>
+                  ) : null}
                 </div>
+
                 <div>
                   <p className="text-[10px] font-extrabold tracking-[0.24em] text-green uppercase">
                     Donations
@@ -233,10 +275,17 @@ function HubInner() {
                         </Link>
                       </p>
                     ) : (
-                      donations.map((t) => <TicketCard key={t.orderId} t={t} />)
+                      donations.map((t) => <TicketCard key={t.orderId} t={t} compact />)
                     )}
                   </div>
                 </div>
+
+                <Link
+                  href="/account"
+                  className="block text-center text-[11px] font-bold text-muted hover:text-ink"
+                >
+                  Account & settings →
+                </Link>
               </>
             ) : null}
           </Show>

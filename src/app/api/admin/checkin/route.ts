@@ -2,7 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
 import { checkInTicket, findTicketWithOrder, markPaymentDone } from "@/lib/tickets-db";
-import { ticketLabel, type TicketOptionId } from "@/lib/tickets";
+import { orderLabel } from "@/lib/tickets";
 
 async function requireAdmin() {
   const { userId } = await auth();
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     code: ticket.code,
     eventKey: ticket.eventKey,
-    eventLabel: ticketLabel(ticket.eventKey as TicketOptionId),
+    eventLabel: orderLabel(ticket.eventKey),
     whatsapp: ticket.whatsapp,
     checkedIn: ticket.checkedIn,
     checkedInAt: ticket.checkedInAt,
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     ok: true,
     action: "checkin",
     code: result.ticket.code,
-    eventLabel: ticketLabel(result.ticket.eventKey as TicketOptionId),
+    eventLabel: orderLabel(result.ticket.eventKey),
     whatsapp: result.ticket.whatsapp,
   });
 }

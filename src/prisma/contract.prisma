@@ -1,5 +1,23 @@
 // use prisma-8
 
+model Event {
+  id             String             @id @onCreate(uuid())
+  slug           String             @unique
+  name           String
+  dayLabel       String
+  dateLabel      String
+  blurb          String             @default("")
+  singlePrice    Int
+  couplePrice    Int
+  flyerUrl       String?
+  accent         String             @default("#EC407A")
+  flyerGradient  String             @default("linear-gradient(160deg,#7CB342 0%,#000 45%,#EC407A 100%)")
+  live           Boolean            @default(true)
+  sortOrder      Int                @default(0)
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+}
+
 model Order {
   id                String             @id @onCreate(uuid())
   clerkUserId       String?

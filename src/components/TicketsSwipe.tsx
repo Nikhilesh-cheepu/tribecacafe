@@ -3,62 +3,83 @@
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { brand } from "@/lib/brand";
 import {
   BOTH_EVENTS_SAVE,
   COUPLE_NOTE,
   EVENTS,
-  bothEventsPrice,
+  bothEventsPriceFrom,
   ticketOptionId,
-  type EventId,
+  type CatalogEvent,
   type TicketMode,
 } from "@/lib/tickets";
 
 const SWIPE = 70;
 const QTY_CHIPS = [1, 2, 3, 4, 5] as const;
 
-type Scope = EventId | "weekend";
-
 type Props = {
   embedded?: boolean;
 };
 
-/** Compact book UI — designed to fit one phone viewport with hub tabs + sticky buy bar */
+/** Compact book UI — swipe flyer only (no side peeks). */
 export function TicketsSwipe({ embedded = false }: Props) {
+  const [events, setEvents] = useState<CatalogEvent[]>(EVENTS);
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<TicketMode>("single");
   const [both, setBoth] = useState(false);
   const [qty, setQty] = useState(1);
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-120, 0, 120], [-5, 0, 5]);
-  const event = EVENTS[index];
+  const event = events[index] || events[0];
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/events");
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data.events) && data.events.length) {
+          setEvents(data.events);
+          setIndex(0);
+        }
+      } catch {
+        /* keep seed */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const canBoth = events.length >= 2;
 
   const unit = useMemo(() => {
-    if (both) return bothEventsPrice(mode);
+    if (!event) return 0;
+    if (both && canBoth) return bothEventsPriceFrom(events, mode);
     return mode === "couple" ? event.couplePrice : event.singlePrice;
-  }, [both, mode, event]);
+  }, [both, mode, event, events, canBoth]);
 
   const total = unit * qty;
-  const scope: Scope = both ? "weekend" : event.id;
-  const checkoutId = ticketOptionId(scope, mode);
+  const checkoutId = both && canBoth ? ticketOptionId("weekend", mode) : ticketOptionId(event.id, mode);
 
   const go = useCallback(
     (dir: 1 | -1) => {
       setBoth(false);
       setIndex((i) => {
         const next = i + dir;
-        if (next < 0) return EVENTS.length - 1;
-        if (next >= EVENTS.length) return 0;
+        if (next < 0) return events.length - 1;
+        if (next >= events.length) return 0;
         return next;
       });
       void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
     },
-    [x],
+    [x, events.length],
   );
 
-  const prev = EVENTS[(index - 1 + EVENTS.length) % EVENTS.length];
-  const next = EVENTS[(index + 1) % EVENTS.length];
+  if (!event) {
+    return <p className="px-2 py-8 text-center text-sm text-muted">No live events yet</p>;
+  }
 
   return (
     <div
@@ -68,63 +89,57 @@ export function TicketsSwipe({ embedded = false }: Props) {
           : "mx-auto flex h-[100svh] max-w-md flex-col px-4 pt-20 pb-[4.25rem]"
       }
     >
-      {/* Wide swipeable flyer with side peeks */}
       <div className="swipe-track relative w-full shrink-0">
-        <div className="relative mx-auto w-full max-w-none px-1">
-          {/* Peek cards */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute top-3 bottom-3 left-0 w-[8%] overflow-hidden rounded-l-xl opacity-40"
-            style={{ background: prev.flyerGradient }}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute top-3 bottom-3 right-0 w-[8%] overflow-hidden rounded-r-xl opacity-40"
-            style={{ background: next.flyerGradient }}
-          />
-
-          <motion.div
-            style={{ x, rotate }}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.72}
-            onDragEnd={(_, info) => {
-              if (info.offset.x < -SWIPE || info.velocity.x < -500) go(1);
-              else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
-              else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
-            }}
-            className="relative mx-auto aspect-[4/5] w-[84%] max-h-[42svh] cursor-grab overflow-hidden rounded-2xl border border-line bg-bg-2 shadow-[var(--shadow)] active:cursor-grabbing"
-          >
+        <motion.div
+          style={{ x, rotate }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.72}
+          onDragEnd={(_, info) => {
+            if (info.offset.x < -SWIPE || info.velocity.x < -500) go(1);
+            else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
+            else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
+          }}
+          className="relative mx-auto aspect-[4/5] w-[92%] max-h-[44svh] cursor-grab overflow-hidden rounded-2xl border border-line bg-bg-2 shadow-[var(--shadow)] active:cursor-grabbing"
+        >
+          {event.flyerUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={event.flyerUrl}
+              alt={event.name}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
             <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.14),transparent_42%)]" />
-            <div className="absolute top-3 left-3">
-              <Image src={brand.logoWhite} alt="" width={32} height={48} className="h-9 w-auto opacity-90" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35" />
+          <div className="absolute top-3 left-3">
+            <Image src={brand.logoWhite} alt="" width={32} height={48} className="h-9 w-auto opacity-90" />
+          </div>
+          <div className="absolute inset-0 flex flex-col justify-between p-4 pt-14 text-white">
+            <div className="flex items-start justify-between gap-2">
+              <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-1 text-[10px] font-bold backdrop-blur">
+                {event.day} · {event.date}
+              </span>
+              <span className="rounded-full bg-orange px-2.5 py-1 text-[10px] font-extrabold text-black">
+                LIVE
+              </span>
             </div>
-            <div className="absolute inset-0 flex flex-col justify-between p-4 pt-14 text-white">
-              <div className="flex items-start justify-between gap-2">
-                <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-1 text-[10px] font-bold backdrop-blur">
-                  {event.day} · {event.date}
-                </span>
-                <span className="rounded-full bg-orange px-2.5 py-1 text-[10px] font-extrabold text-black">
-                  LIVE
-                </span>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase">
-                  Tribeca · Kompally
-                </p>
-                <h2 className="font-display mt-1 text-[2rem] leading-none">{event.name}</h2>
-                <p className="mt-2 line-clamp-2 text-xs text-white/85">{event.blurb}</p>
-                <p className="mt-3 text-[10px] font-bold tracking-wide text-white/55 uppercase">
-                  Swipe for next →
-                </p>
-              </div>
+            <div>
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase">
+                Tribeca · Kompally
+              </p>
+              <h2 className="font-display mt-1 text-[2rem] leading-none">{event.name}</h2>
+              <p className="mt-2 line-clamp-2 text-xs text-white/85">{event.blurb}</p>
+              <p className="mt-3 text-[10px] font-bold tracking-wide text-white/55 uppercase">
+                Swipe for next →
+              </p>
             </div>
-          </motion.div>
-        </div>
+          </div>
+        </motion.div>
 
         <div className="mt-2 flex items-center justify-center gap-1.5">
-          {EVENTS.map((e, i) => (
+          {events.map((e, i) => (
             <button
               key={e.id}
               type="button"
@@ -141,38 +156,40 @@ export function TicketsSwipe({ embedded = false }: Props) {
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setBoth(true)}
-        className={`shrink-0 rounded-xl border px-3 py-2 text-left transition ${
-          both ? "border-orange bg-orange/15" : "border-line bg-bg-2"
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-extrabold text-ink">Both events</p>
-            <p className="text-[10px] font-semibold text-muted">
-              Folk + Sundowner · save ₹{BOTH_EVENTS_SAVE}
-            </p>
+      {canBoth ? (
+        <button
+          type="button"
+          onClick={() => setBoth(true)}
+          className={`shrink-0 rounded-xl border px-3 py-2 text-left transition ${
+            both ? "border-orange bg-orange/15" : "border-line bg-bg-2"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-extrabold text-ink">Both events</p>
+              <p className="text-[10px] font-semibold text-muted">
+                {events[0]?.name} + {events[1]?.name} · save ₹{BOTH_EVENTS_SAVE}
+              </p>
+            </div>
+            <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-extrabold text-black">
+              −₹{BOTH_EVENTS_SAVE}
+            </span>
           </div>
-          <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-extrabold text-black">
-            −₹{BOTH_EVENTS_SAVE}
-          </span>
-        </div>
-      </button>
+        </button>
+      ) : null}
 
       <div className="flex shrink-0 gap-1.5">
         <Chip
           active={mode === "single"}
           label="Single"
-          sub={`₹${both ? bothEventsPrice("single") : event.singlePrice}`}
+          sub={`₹${both && canBoth ? bothEventsPriceFrom(events, "single") : event.singlePrice}`}
           onClick={() => setMode("single")}
           tone="green"
         />
         <Chip
           active={mode === "couple"}
           label="Couple"
-          sub={`₹${both ? bothEventsPrice("couple") : event.couplePrice}`}
+          sub={`₹${both && canBoth ? bothEventsPriceFrom(events, "couple") : event.couplePrice}`}
           onClick={() => setMode("couple")}
           tone="pink"
         />
@@ -189,9 +206,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
               type="button"
               onClick={() => setQty(n)}
               className={`h-8 min-w-8 rounded-full px-2.5 text-xs font-extrabold transition ${
-                qty === n
-                  ? "bg-blue text-white"
-                  : "border border-line bg-bg-2 text-muted"
+                qty === n ? "bg-blue text-white" : "border border-line bg-bg-2 text-muted"
               }`}
             >
               {n}
@@ -222,7 +237,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
       </div>
 
       <p className="shrink-0 text-center text-[10px] font-bold text-muted">
-        {both
+        {both && canBoth
           ? `Both nights · ${mode === "couple" ? "Couple" : "Single"}`
           : `${event.day} · ${event.date}`}
       </p>

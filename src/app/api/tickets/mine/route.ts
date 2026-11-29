@@ -11,18 +11,23 @@ export async function GET() {
 
   const rows = await ticketsForClerkUser(userId);
   const tickets = await Promise.all(
-    rows.map(async (t) => ({
-      kind: t.kind,
-      orderId: t.orderId,
-      code: t.code ?? null,
-      eventLabel: t.eventLabel,
-      checkedIn: t.checkedIn ?? false,
-      qrDataUrl: t.qrPayload ? await makeTicketQrDataUrl(t.qrPayload) : null,
-      ticketPageUrl: t.code ? `/ticket/${t.code}` : null,
-      status: t.status,
-      amount: t.amountPaise / 100,
-      utr: t.utr ?? null,
-    })),
+    rows.map(async (t) => {
+      const checkedIn = t.checkedIn ?? false;
+      return {
+        kind: t.kind,
+        orderId: t.orderId,
+        code: t.code ?? null,
+        eventLabel: t.eventLabel,
+        checkedIn,
+        // After admin check-in, QR is disabled everywhere
+        qrDataUrl:
+          !checkedIn && t.qrPayload ? await makeTicketQrDataUrl(t.qrPayload) : null,
+        ticketPageUrl: t.code && !checkedIn ? `/ticket/${t.code}` : null,
+        status: t.status,
+        amount: t.amountPaise / 100,
+        utr: t.utr ?? null,
+      };
+    }),
   );
 
   return NextResponse.json({ tickets });
