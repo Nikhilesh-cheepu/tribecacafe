@@ -18,6 +18,9 @@ export function AdminTickets() {
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
+  const [editCoverPreview, setEditCoverPreview] = useState<string | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
 
   async function refresh() {
     const res = await fetch("/api/admin/events");
@@ -156,6 +159,58 @@ export function AdminTickets() {
     await refresh();
   }
 
+  function clearEditCover() {
+    if (editCoverPreview) URL.revokeObjectURL(editCoverPreview);
+    setEditCoverFile(null);
+    setEditCoverPreview(null);
+  }
+
+  function openEdit(id: string) {
+    if (editing === id) {
+      setEditing(null);
+      clearEditCover();
+      return;
+    }
+    clearEditCover();
+    setEditing(id);
+  }
+
+  function onPickEditCover(fileList: FileList | null) {
+    const next = fileList?.[0] || null;
+    if (editCoverPreview) URL.revokeObjectURL(editCoverPreview);
+    setEditCoverFile(next);
+    setEditCoverPreview(next ? URL.createObjectURL(next) : null);
+  }
+
+  async function uploadCover(slug: string, photo: File) {
+    const upForm = new FormData();
+    upForm.set("file", photo);
+    upForm.set("slug", slug);
+    const up = await fetch("/api/admin/events/upload", { method: "POST", body: upForm });
+    const upData = await up.json();
+    if (!up.ok) throw new Error(upData.error || "Cover upload failed");
+    return upData as { url: string };
+  }
+
+  async function saveCoverNow(e: CatalogEvent) {
+    if (!editCoverFile) {
+      setMsg("Pick a cover photo first");
+      return;
+    }
+    setCoverUploading(true);
+    setMsg(null);
+    try {
+      await uploadCover(e.id, editCoverFile);
+      clearEditCover();
+      setMsg(`Cover updated · ${e.name}`);
+      await refresh();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Cover upload failed");
+    } finally {
+      setCoverUploading(false);
+    }
+  }
+
   async function saveEdit(e: CatalogEvent, form: HTMLFormElement) {
     setLoading(true);
     setMsg(null);
@@ -176,16 +231,11 @@ export function AdminTickets() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Update failed");
 
-      const photo = fd.get("photo");
-      if (photo instanceof File && photo.size > 0) {
-        const upForm = new FormData();
-        upForm.set("file", photo);
-        upForm.set("slug", e.id);
-        const up = await fetch("/api/admin/events/upload", { method: "POST", body: upForm });
-        const upData = await up.json();
-        if (!up.ok) throw new Error(upData.error || "Photo upload failed");
+      if (editCoverFile) {
+        await uploadCover(e.id, editCoverFile);
       }
 
+      clearEditCover();
       setEditing(null);
       setMsg(`Saved · ${data.event?.name || e.name}`);
       await refresh();
@@ -357,7 +407,7 @@ export function AdminTickets() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEditing(editing === e.id ? null : e.id)}
+                  onClick={() => openEdit(e.id)}
                   className="rounded-full border border-line px-3 py-1.5 text-[11px] font-extrabold text-ink"
                 >
                   {editing === e.id ? "Close" : "Edit"}
@@ -421,18 +471,59 @@ export function AdminTickets() {
                       placeholder="Couple ₹"
                     />
                   </div>
-                  <label className="block text-[10px] font-bold text-muted uppercase">
-                    Replace photo
-                    <input
-                      name="photo"
-                      type="file"
-                      accept="image/*"
-                      className="mt-1 block w-full text-xs normal-case"
-                    />
-                  </label>
+
+                  <div className="rounded-2xl border border-line bg-bg p-3">
+                    <p className="text-[10px] font-extrabold tracking-wide text-muted uppercase">
+                      Cover photo
+                    </p>
+                    <div className="mt-2 flex items-start gap-3">
+                      {editCoverPreview || e.flyerUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={editCoverPreview || e.flyerUrl || ""}
+                          alt=""
+                          className="h-28 w-20 shrink-0 rounded-xl object-cover"
+                        />
+                      ) : (
+                        <span
+                          className="h-28 w-20 shrink-0 rounded-xl"
+                          style={{ background: e.flyerGradient }}
+                        />
+                      )}
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <p className="text-xs font-semibold text-muted">
+                          {editCoverFile
+                            ? `New · ${editCoverFile.name}`
+                            : e.flyerUrl
+                              ? "Current ticket cover"
+                              : "No cover yet — upload one"}
+                        </p>
+                        <label className="inline-flex cursor-pointer items-center justify-center rounded-full border border-line bg-bg-2 px-3.5 py-2 text-[11px] font-extrabold text-ink">
+                          {editCoverFile || e.flyerUrl ? "Change cover" : "Add cover"}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={(ev) => onPickEditCover(ev.target.files)}
+                          />
+                        </label>
+                        {editCoverFile ? (
+                          <button
+                            type="button"
+                            disabled={coverUploading || loading}
+                            onClick={() => void saveCoverNow(e)}
+                            className="block w-full rounded-full bg-orange px-3 py-2 text-[11px] font-extrabold text-black disabled:opacity-40"
+                          >
+                            {coverUploading ? "Uploading…" : "Upload cover now"}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || coverUploading}
                     className="w-full rounded-full bg-blue px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-40"
                   >
                     Save changes
