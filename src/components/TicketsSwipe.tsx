@@ -115,7 +115,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
             else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
             else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
           }}
-          className="relative mx-auto aspect-[4/5] h-[min(36svh,16.5rem)] w-auto max-w-[72%] cursor-grab overflow-hidden rounded-xl border border-line bg-bg-2 active:cursor-grabbing"
+          className="relative mx-auto aspect-[4/5] h-[min(48svh,21rem)] w-auto max-w-[88%] cursor-grab overflow-hidden rounded-2xl border border-line bg-bg-2 active:cursor-grabbing"
         >
           {isBundle ? (
             <BundleSlide events={events} mode={mode} />
@@ -141,27 +141,27 @@ export function TicketsSwipe({ embedded = false }: Props) {
 
       {!isBundle && event ? (
         <section className="shrink-0 px-0.5">
-          <p className="text-[10px] font-extrabold text-ink">
+          <p className="text-sm font-extrabold text-ink">
             {event.name}
-            <span className="font-semibold text-muted">
+            <span className="text-xs font-semibold text-muted">
               {" "}
               · {event.day} · {event.date}
             </span>
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-muted">
+          <p className="mt-1 line-clamp-3 text-xs font-semibold leading-snug text-muted">
             {copy.details || copy.blurb}
           </p>
         </section>
       ) : null}
 
       {isBundle ? (
-        <p className="shrink-0 text-[11px] font-semibold text-orange">
+        <p className="shrink-0 text-xs font-semibold text-orange">
           Exclusive · {events[0]?.name} + {events[1]?.name} · save ₹{BOTH_EVENTS_SAVE}
         </p>
       ) : null}
 
-      <div className="shrink-0 space-y-1.5">
-        <QtyRow
+      <div className="grid shrink-0 grid-cols-2 gap-2">
+        <QtyCard
           label="Single"
           price={singlePrice}
           active={mode === "single"}
@@ -170,7 +170,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
           onPlus={() => pickSingle(mode === "single" ? qty + 1 : 1)}
           tone="green"
         />
-        <QtyRow
+        <QtyCard
           label="Couple"
           price={couplePrice}
           active={mode === "couple"}
@@ -182,26 +182,55 @@ export function TicketsSwipe({ embedded = false }: Props) {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 px-4 pt-2 backdrop-blur-md pb-[max(0.65rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-md items-center gap-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[10px] font-bold text-muted">
-              {mode === "couple" ? "Couple" : "Single"} · {qty} × ₹{unit}
-            </p>
-            <p className="text-base font-extrabold leading-none text-ink">₹{total}</p>
+        <div className="mx-auto flex max-w-md flex-col gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[10px] font-bold text-muted">
+                {mode === "couple" ? "Couple" : "Single"} · {qty} × ₹{unit}
+              </p>
+              <p className="text-base font-extrabold leading-none text-ink">₹{total}</p>
+            </div>
+            <Link
+              href={`/checkout?ticket=${checkoutId}&qty=${qty}`}
+              className="rounded-full bg-orange px-5 py-2.5 text-sm font-extrabold text-black"
+            >
+              Buy
+            </Link>
           </div>
-          <Link
-            href={`/checkout?ticket=${checkoutId}&qty=${qty}`}
-            className="rounded-full bg-orange px-5 py-2.5 text-sm font-extrabold text-black"
-          >
-            Buy
-          </Link>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              aria-label="Decrease quantity"
+              onClick={() =>
+                mode === "couple"
+                  ? pickCouple(qty - 1)
+                  : pickSingle(qty - 1)
+              }
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-sm font-bold"
+            >
+              −
+            </button>
+            <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{qty}</span>
+            <button
+              type="button"
+              aria-label="Increase quantity"
+              onClick={() =>
+                mode === "couple"
+                  ? pickCouple(qty + 1)
+                  : pickSingle(qty + 1)
+              }
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-sm font-bold"
+            >
+              +
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function QtyRow({
+function QtyCard({
   label,
   price,
   active,
@@ -225,18 +254,26 @@ function QtyRow({
     : "border-line bg-bg-2";
 
   return (
-    <div className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${ring}`}>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-extrabold tracking-wide text-muted uppercase">{label}</p>
-        <p className="text-sm font-extrabold text-ink">₹{price}</p>
-      </div>
-      <div className="flex items-center rounded-full border border-line bg-bg">
+    <button
+      type="button"
+      onClick={() => {
+        if (!active) onPlus();
+      }}
+      className={`rounded-2xl border px-3 py-2.5 text-left transition ${ring}`}
+    >
+      <p className="text-[10px] font-extrabold tracking-wide text-muted uppercase">{label}</p>
+      <p className="mt-0.5 text-lg font-extrabold text-ink">₹{price}</p>
+      <div
+        className="mt-2 flex items-center justify-center rounded-full border border-line bg-bg"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           aria-label={`${label} decrease`}
           onClick={onMinus}
           disabled={active && qty <= 1}
-          className="flex h-7 w-7 items-center justify-center text-sm font-bold disabled:opacity-30"
+          className="flex h-7 w-8 items-center justify-center text-sm font-bold disabled:opacity-30"
         >
           −
         </button>
@@ -248,12 +285,12 @@ function QtyRow({
           aria-label={`${label} increase`}
           onClick={onPlus}
           disabled={active && qty >= 10}
-          className="flex h-7 w-7 items-center justify-center text-sm font-bold disabled:opacity-30"
+          className="flex h-7 w-8 items-center justify-center text-sm font-bold disabled:opacity-30"
         >
           +
         </button>
       </div>
-    </div>
+    </button>
   );
 }
 

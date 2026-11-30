@@ -9,6 +9,7 @@ import { Nav } from "@/components/Nav";
 import {
   BOTH_EVENTS_SAVE,
   COUPLE_NOTE,
+  SINGLE_NOTE,
   EVENTS,
   WEEKEND,
   getEvent,
@@ -184,9 +185,28 @@ function CheckoutBody() {
         <p className="mt-1 text-sm font-bold text-muted">
           {ticket.line} · ₹{ticket.price} each
         </p>
-        {ticket.couple ? (
-          <p className="mt-1 text-[11px] font-bold text-orange">{COUPLE_NOTE}</p>
-        ) : null}
+        <section className="mt-3 rounded-2xl border border-line bg-bg-2 px-3.5 py-3">
+          <p className="text-[10px] font-extrabold tracking-[0.18em] text-muted uppercase">
+            Terms & conditions
+          </p>
+          <ul className="mt-2 space-y-1.5 text-[11px] font-semibold leading-snug text-muted">
+            <li className={ticket.couple ? "" : "text-ink"}>
+              <span className="font-extrabold text-green">Single:</span> {SINGLE_NOTE}
+            </li>
+            <li className={ticket.couple ? "text-ink" : ""}>
+              <span className="font-extrabold text-pink">Couple:</span> {COUPLE_NOTE}
+            </li>
+          </ul>
+          {ticket.couple ? (
+            <p className="mt-2 text-[11px] font-extrabold text-orange">
+              You’re buying a couple ticket — {COUPLE_NOTE}
+            </p>
+          ) : (
+            <p className="mt-2 text-[11px] font-extrabold text-green">
+              You’re buying a single ticket — {SINGLE_NOTE}
+            </p>
+          )}
+        </section>
 
         <div className="mt-4">
           <p className="text-[10px] font-extrabold tracking-[0.2em] text-muted uppercase">

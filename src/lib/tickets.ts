@@ -78,7 +78,8 @@ export const WEEKEND = {
   days: "Sat + Sun",
 };
 
-export const COUPLE_NOTE = "1 male + 1 female only";
+export const SINGLE_NOTE = "Only valid for one person.";
+export const COUPLE_NOTE = "Must be one male and one female.";
 
 export function getEvent(id: string, catalog: CatalogEvent[] = EVENTS) {
   return catalog.find((e) => e.id === id) ?? null;
