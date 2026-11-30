@@ -1,4 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
 import {
@@ -41,6 +42,8 @@ export async function PUT(req: Request) {
       gallery: Array.isArray(body.gallery) ? body.gallery : current.gallery,
     };
     const content = await saveSiteContent(next);
+    revalidatePath("/");
+    revalidatePath("/api/site-content");
     return NextResponse.json({ content });
   } catch (e) {
     console.error("[admin/content PUT]", e);

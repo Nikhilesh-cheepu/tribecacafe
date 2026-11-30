@@ -17,19 +17,24 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
   const [content, setContent] = useState<SiteContent>(
     initialContent || defaultSiteContent(),
   );
+  const [coverReady, setCoverReady] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
   });
   const heroY = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
+  const coverUrl = content.coverUrl?.trim() || "";
+  const coverIsVideo =
+    Boolean(coverUrl) &&
+    (content.coverType === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(coverUrl));
 
   useEffect(() => {
     if (initialContent) return;
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/site-content");
+        const res = await fetch("/api/site-content", { cache: "no-store" });
         const data = await res.json();
         if (!cancelled && data.content) setContent(data.content);
       } catch {
@@ -41,11 +46,11 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
     };
   }, [initialContent]);
 
+  useEffect(() => {
+    setCoverReady(false);
+  }, [coverUrl]);
+
   const waParty = brandWhatsappParty();
-  const coverIsRemote = content.coverUrl.startsWith("http");
-  const coverIsVideo =
-    content.coverType === "video" ||
-    /\.(mp4|webm|mov)(\?|$)/i.test(content.coverUrl);
 
   const titleParts = content.heroTitle.split(/tribeca/i);
   const hasTribeca = /tribeca/i.test(content.heroTitle);
@@ -54,37 +59,38 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
     <div className="bg-black text-ink">
       <section
         ref={heroRef}
-        className="relative flex min-h-[62svh] flex-col items-center justify-center overflow-hidden md:min-h-[70svh]"
+        className="relative flex min-h-[62svh] flex-col items-center justify-center overflow-hidden bg-black md:min-h-[70svh]"
       >
-        <motion.div style={{ y: heroY }} className="absolute inset-0">
+        <motion.div style={{ y: heroY }} className="absolute inset-0 bg-black">
           {coverIsVideo ? (
             <video
-              key={content.coverUrl}
-              className="h-full w-full scale-105 object-cover"
+              key={coverUrl}
+              className={`h-full w-full scale-105 object-cover transition-opacity duration-300 ${
+                coverReady ? "opacity-100" : "opacity-0"
+              }`}
               autoPlay
               muted
               loop
               playsInline
-              poster="/media/gallery-2.jpg"
+              preload="auto"
+              onLoadedData={() => setCoverReady(true)}
+              onCanPlay={() => setCoverReady(true)}
               aria-hidden
             >
-              <source src={content.coverUrl} type="video/mp4" />
+              <source src={coverUrl} type="video/mp4" />
             </video>
-          ) : coverIsRemote ? (
+          ) : coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={content.coverUrl}
+              key={coverUrl}
+              src={coverUrl}
               alt=""
-              className="h-full w-full scale-105 object-cover"
+              className={`h-full w-full scale-105 object-cover transition-opacity duration-300 ${
+                coverReady ? "opacity-100" : "opacity-0"
+              }`}
+              onLoad={() => setCoverReady(true)}
             />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={content.coverUrl}
-              alt=""
-              className="h-full w-full scale-105 object-cover"
-            />
-          )}
+          ) : null}
           <div className="absolute inset-0 bg-black/50" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black" />
         </motion.div>

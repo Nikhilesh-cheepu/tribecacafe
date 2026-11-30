@@ -34,6 +34,7 @@ export type SiteContent = {
 
 const BLOB_PATH = "site/content.json";
 
+/** Text-only defaults — no local /media stock so home never flashes old assets. */
 export const defaultSiteContent = (): SiteContent => ({
   heroTitle: "Welcome to Tribeca Cafe",
   heroSubtitle: "Kompally",
@@ -43,32 +44,32 @@ export const defaultSiteContent = (): SiteContent => ({
   breakfastHours: "8 AM – 11 AM",
   studentsLabel: "Students",
   studentsOffer: "10% off",
-  coverType: "video",
-  coverUrl: "/media/hero-loop.mp4",
-  gallery: [
-    { id: "g1", url: "/media/gallery-1.jpg", title: "Breakfast", kind: "image" },
-    { id: "g2", url: "/media/gallery-2.jpg", title: "Nights", kind: "image" },
-    { id: "g3", url: "/media/gallery-3.jpg", title: "Live", kind: "image" },
-    { id: "g4", url: "/media/gallery-4.jpg", title: "Banquet", kind: "image" },
-  ],
+  coverType: "image",
+  coverUrl: "",
+  gallery: [],
   updatedAt: new Date(0).toISOString(),
 });
 
 export async function getSiteContent(): Promise<SiteContent> {
   try {
     if (!process.env.BLOB_READ_WRITE_TOKEN) return defaultSiteContent();
-    const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+    const { blobs } = await list({ prefix: BLOB_PATH, limit: 5 });
     const hit = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
     if (!hit?.url) return defaultSiteContent();
-    const res = await fetch(hit.url, { next: { revalidate: 30 } });
+    // Same blob URL is overwritten on save — bust Next/CDN caches with uploadedAt.
+    const bust = encodeURIComponent(hit.uploadedAt || hit.url);
+    const res = await fetch(`${hit.url}${hit.url.includes("?") ? "&" : "?"}v=${bust}`, {
+      cache: "no-store",
+    });
     if (!res.ok) return defaultSiteContent();
     const data = (await res.json()) as Partial<SiteContent>;
+    const gallery = Array.isArray(data.gallery) ? data.gallery : [];
     return {
       ...defaultSiteContent(),
       ...data,
-      gallery: Array.isArray(data.gallery) && data.gallery.length
-        ? data.gallery
-        : defaultSiteContent().gallery,
+      gallery,
+      coverUrl: typeof data.coverUrl === "string" ? data.coverUrl : "",
+      coverType: data.coverType === "video" || data.coverType === "image" ? data.coverType : "image",
     };
   } catch (e) {
     console.error("[site-content] get", e);

@@ -3,18 +3,24 @@
 import Image from "next/image";
 import { galleryItemKind, type GalleryItem } from "@/lib/site-content";
 
-const fallback: GalleryItem[] = [
-  { id: "g1", url: "/media/gallery-1.jpg", title: "Breakfast", kind: "image" },
-  { id: "g2", url: "/media/gallery-2.jpg", title: "Nights", kind: "image" },
-  { id: "g3", url: "/media/gallery-3.jpg", title: "Live", kind: "image" },
-  { id: "g4", url: "/media/gallery-4.jpg", title: "Banquet", kind: "image" },
-];
-
 /** Compact auto-scrolling gallery — fixed 13:9 frames (photo or video). */
 export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
-  const shots = items?.length ? items : fallback;
-  const loop = [...shots, ...shots];
+  const shots = items?.length ? items : [];
+  const loop = shots.length ? [...shots, ...shots] : [];
   const remote = (url: string) => url.startsWith("http");
+
+  if (!shots.length) {
+    return (
+      <section id="gallery" className="overflow-hidden bg-black py-10 md:py-12">
+        <div className="mx-auto max-w-6xl px-5 md:px-8">
+          <h2 className="text-lg font-extrabold tracking-tight text-white md:text-xl">
+            Gallery
+          </h2>
+          <p className="mt-2 text-sm font-semibold text-white/40">Photos coming soon.</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="gallery" className="overflow-hidden bg-black py-10 md:py-12">

@@ -4,6 +4,10 @@ import { CinematicHome } from "@/components/CinematicHome";
 import { Nav } from "@/components/Nav";
 import { getSiteContent } from "@/lib/site-content";
 
+/** Always read latest CMS content from Blob — never ship stale gallery/hero. */
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata: Metadata = {
   title: "Tribeca Cafe · Kompally | Open 8 AM–11:30 PM",
   description:
