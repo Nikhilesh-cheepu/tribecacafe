@@ -1,10 +1,12 @@
 "use client";
 
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { unpackEventBlurb } from "@/lib/gemini";
+import { brand } from "@/lib/brand";
 import { absoluteUrl, shareOrCopy } from "@/lib/share";
 import {
   BOTH_EVENTS_SAVE,
@@ -330,34 +332,75 @@ function EventSlide({ event }: { event: CatalogEvent }) {
   );
 }
 
-/** Combined ticket cover = both event flyers side by side. */
+/** Both nights — floating flyer cards (not a flat split). */
 function BundleSlide({ events }: { events: CatalogEvent[] }) {
   const a = events[0];
   const b = events[1];
 
   return (
-    <div className="absolute inset-0 flex bg-black">
-      <FlyerHalf event={a} />
-      <FlyerHalf event={b} />
-    </div>
+    <>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(255,167,38,0.35),transparent_55%),radial-gradient(ellipse_at_80%_70%,rgba(236,64,122,0.3),transparent_50%),#0a0a0a]" />
+      <div className="absolute inset-0 flex flex-col p-3 text-white">
+        <div className="flex items-start justify-between">
+          <Image
+            src={brand.logoWhite}
+            alt=""
+            width={24}
+            height={36}
+            className="h-7 w-auto opacity-90"
+          />
+          <span className="rounded-full bg-cinema-yellow px-2 py-0.5 text-[9px] font-extrabold text-black">
+            Exclusive
+          </span>
+        </div>
+        <h2 className="font-display mt-3 text-2xl leading-none">Both nights</h2>
+        <p className="mt-1 text-[11px] font-semibold text-white/70">
+          Save ₹{BOTH_EVENTS_SAVE}
+        </p>
+        <div className="relative mt-auto mb-1 flex h-[52%] items-end justify-center">
+          {a ? (
+            <MiniFlyer
+              event={a}
+              className="absolute bottom-[6%] left-[8%] w-[40%] -rotate-6"
+            />
+          ) : null}
+          {b ? (
+            <MiniFlyer
+              event={b}
+              className="absolute right-[8%] bottom-[10%] w-[40%] rotate-6"
+            />
+          ) : null}
+        </div>
+      </div>
+    </>
   );
 }
 
-function FlyerHalf({ event }: { event?: CatalogEvent }) {
-  if (!event) return <div className="h-full flex-1 bg-bg-2" />;
+function MiniFlyer({
+  event,
+  className,
+}: {
+  event: CatalogEvent;
+  className?: string;
+}) {
   return (
-    <div className="relative h-full flex-1 overflow-hidden border-r border-white/10 last:border-r-0">
+    <div
+      className={`relative aspect-[4/5] overflow-hidden rounded-lg border border-white/25 shadow-lg ${className || ""}`}
+    >
       {event.flyerUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={event.flyerUrl}
           src={event.flyerUrl}
           alt={event.name}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="h-full w-full object-cover"
         />
       ) : (
-        <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
+        <div className="h-full w-full" style={{ background: event.flyerGradient }} />
       )}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
+        <p className="truncate text-[9px] font-extrabold text-white">{event.name}</p>
+      </div>
     </div>
   );
 }

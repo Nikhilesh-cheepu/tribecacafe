@@ -71,14 +71,26 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
     };
   }
 
-  if (id === "weekend") {
+  if (id === "weekend" || id === "both") {
     const live = await listLiveEvents();
-    const first = live.find((e) => e.flyerUrl) || live[0];
+    const a = live[0];
+    const b = live[1];
+    const ver = [versionFromUrl(a?.flyerUrl), versionFromUrl(b?.flyerUrl)]
+      .filter(Boolean)
+      .join("-");
     const pageTitle = "Both nights";
     const ogTitle = "Both nights · Tribeca Cafe";
     const description = "Book both nights at Tribeca Cafe, Kompally.";
-    const images = flyerOgImages("weekend", ogTitle, versionFromUrl(first?.flyerUrl));
-    const ogUrl = eventOgImageUrl("weekend", versionFromUrl(first?.flyerUrl));
+    const images = [
+      {
+        url: eventOgImageUrl("weekend", ver || null),
+        alt: ogTitle,
+        width: 1200,
+        height: 630,
+        type: "image/png",
+      },
+    ];
+    const ogUrl = eventOgImageUrl("weekend", ver || null);
     return {
       title: pageTitle,
       description,
