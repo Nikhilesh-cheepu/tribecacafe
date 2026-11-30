@@ -586,3 +586,222 @@ export async function ticketsForClerkUser(clerkUserId: string) {
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 }
+
+function orderEventBucket(ticketType: string): string {
+  if (isDonationOrder(ticketType)) return "donation";
+  const cart = parseCart(ticketType);
+  if (cart) return cart.eventId;
+  return parseTicketOption(ticketType).eventId;
+}
+
+function ticketGuests(eventKey: string): number {
+  return parseTicketOption(eventKey).mode === "couple" ? 2 : 1;
+}
+
+export type SalesEventRow = {
+  eventId: string;
+  label: string;
+  ticketsSold: number;
+  guests: number;
+  checkedIn: number;
+  collectedRupees: number;
+  awaitingRupees: number;
+  awaitingTickets: number;
+};
+
+export type SalesRecentOrder = {
+  id: string;
+  eventLabel: string;
+  amountRupees: number;
+  status: string;
+  quantity: number;
+  whatsapp?: string | null;
+  createdAt: string;
+};
+
+export type SalesStats = {
+  collectedRupees: number;
+  donationsRupees: number;
+  paidOrders: number;
+  ticketsSold: number;
+  guests: number;
+  checkedIn: number;
+  awaitingPayment: {
+    orders: number;
+    tickets: number;
+    rupees: number;
+  };
+  pendingOnline: {
+    orders: number;
+    rupees: number;
+  };
+  byEvent: SalesEventRow[];
+  recentPaid: SalesRecentOrder[];
+};
+
+/** Admin dashboard: paid sales + outstanding venue / review amounts. */
+export async function salesStats(): Promise<SalesStats> {
+  const { listAllEvents } = await import("@/lib/events-db");
+  const [orders, tickets, catalog] = await Promise.all([
+    db.orm.public.Order.all(),
+    db.orm.public.Ticket.all(),
+    listAllEvents().catch(() => EVENTS_FALLBACK),
+  ]);
+
+  const orderById = new Map(orders.map((o) => [o.id, o]));
+  const labelFor = (eventId: string) => {
+    if (eventId === "donation") return "Meal donations";
+    if (eventId === "weekend") return "Both events";
+    return catalog.find((e) => e.id === eventId)?.name || eventId;
+  };
+
+  type Acc = {
+    ticketsSold: number;
+    guests: number;
+    checkedIn: number;
+    collectedPaise: number;
+    awaitingPaise: number;
+    awaitingTickets: number;
+  };
+  const byEvent = new Map<string, Acc>();
+  function acc(id: string): Acc {
+    let row = byEvent.get(id);
+    if (!row) {
+      row = {
+        ticketsSold: 0,
+        guests: 0,
+        checkedIn: 0,
+        collectedPaise: 0,
+        awaitingPaise: 0,
+        awaitingTickets: 0,
+      };
+      byEvent.set(id, row);
+    }
+    return row;
+  }
+
+  let collectedPaise = 0;
+  let donationsPaise = 0;
+  let paidOrders = 0;
+  let awaitingOrders = 0;
+  let awaitingPaise = 0;
+  let awaitingTickets = 0;
+  let pendingOnlineOrders = 0;
+  let pendingOnlinePaise = 0;
+
+  for (const order of orders) {
+    const bucket = orderEventBucket(order.ticketType);
+    if (order.status === "paid") {
+      paidOrders += 1;
+      if (isDonationOrder(order.ticketType)) {
+        donationsPaise += order.amountPaise;
+      } else {
+        collectedPaise += order.amountPaise;
+        acc(bucket).collectedPaise += order.amountPaise;
+      }
+    } else if (order.status === "pay_at_venue" || order.status === "pending_review") {
+      awaitingOrders += 1;
+      awaitingPaise += order.amountPaise;
+      if (!isDonationOrder(order.ticketType)) {
+        acc(bucket).awaitingPaise += order.amountPaise;
+      }
+    } else if (order.status === "pending") {
+      pendingOnlineOrders += 1;
+      pendingOnlinePaise += order.amountPaise;
+    }
+  }
+
+  let ticketsSold = 0;
+  let guests = 0;
+  let checkedIn = 0;
+
+  for (const t of tickets) {
+    const order = orderById.get(t.orderId);
+    if (!order) continue;
+    if (isDonationOrder(order.ticketType)) continue;
+    const bucket = orderEventBucket(t.eventKey.startsWith("cart:") ? order.ticketType : t.eventKey);
+    const g = ticketGuests(t.eventKey);
+    const rejected =
+      order.status === "rejected" ||
+      (typeof order.paymentNote === "string" &&
+        order.paymentNote.startsWith("Door reject:"));
+
+    if (order.status === "paid") {
+      ticketsSold += 1;
+      guests += g;
+      const row = acc(bucket);
+      row.ticketsSold += 1;
+      row.guests += g;
+      if (t.checkedIn && !rejected) {
+        checkedIn += 1;
+        row.checkedIn += 1;
+      }
+    } else if (order.status === "pay_at_venue" || order.status === "pending_review") {
+      awaitingTickets += 1;
+      acc(bucket).awaitingTickets += 1;
+    }
+  }
+
+  const byEventRows: SalesEventRow[] = [...byEvent.entries()]
+    .filter(([id]) => id !== "donation")
+    .map(([eventId, row]) => ({
+      eventId,
+      label: labelFor(eventId),
+      ticketsSold: row.ticketsSold,
+      guests: row.guests,
+      checkedIn: row.checkedIn,
+      collectedRupees: row.collectedPaise / 100,
+      awaitingRupees: row.awaitingPaise / 100,
+      awaitingTickets: row.awaitingTickets,
+    }))
+    .sort(
+      (a, b) =>
+        b.collectedRupees - a.collectedRupees ||
+        b.ticketsSold - a.ticketsSold ||
+        a.label.localeCompare(b.label),
+    );
+
+  const recentPaid: SalesRecentOrder[] = orders
+    .filter((o) => o.status === "paid" && !isDonationOrder(o.ticketType))
+    .sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+    .slice(0, 25)
+    .map((o) => ({
+      id: o.id,
+      eventLabel: orderLabel(o.ticketType),
+      amountRupees: o.amountPaise / 100,
+      status: o.status,
+      quantity: o.quantity,
+      whatsapp: o.whatsapp,
+      createdAt:
+        o.createdAt instanceof Date
+          ? o.createdAt.toISOString()
+          : String(o.createdAt),
+    }));
+
+  return {
+    collectedRupees: collectedPaise / 100,
+    donationsRupees: donationsPaise / 100,
+    paidOrders,
+    ticketsSold,
+    guests,
+    checkedIn,
+    awaitingPayment: {
+      orders: awaitingOrders,
+      tickets: awaitingTickets,
+      rupees: awaitingPaise / 100,
+    },
+    pendingOnline: {
+      orders: pendingOnlineOrders,
+      rupees: pendingOnlinePaise / 100,
+    },
+    byEvent: byEventRows,
+    recentPaid,
+  };
+}
+
+const EVENTS_FALLBACK = [
+  { id: "folk", name: "Folk Night" },
+  { id: "sundowner", name: "Sundowner" },
+];

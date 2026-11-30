@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AdminApprovals } from "@/components/AdminApprovals";
 import { AdminContent } from "@/components/AdminContent";
+import { AdminSales } from "@/components/AdminSales";
 import { AdminTickets } from "@/components/AdminTickets";
 import { Nav } from "@/components/Nav";
 import { QrScanner } from "@/components/QrScanner";
@@ -27,7 +28,7 @@ type TicketInfo = {
   rejectReason?: string | null;
 };
 
-type AdminTab = "door" | "approvals" | "events" | "content";
+type AdminTab = "door" | "approvals" | "sales" | "events" | "content";
 type DoorStage = "scan" | "review";
 
 function AdminInner() {
@@ -231,6 +232,7 @@ function AdminInner() {
     [
       { id: "door" as const, label: "Scan tickets" },
       { id: "approvals" as const, label: "Approvals" },
+      { id: "sales" as const, label: "Sales" },
       ...(admin
         ? [
             { id: "events" as const, label: "Events" },
@@ -250,9 +252,11 @@ function AdminInner() {
               ? "Scan"
               : tab === "approvals"
                 ? "Approvals"
-                : tab === "events"
-                  ? "Events"
-                  : "Content"}
+                : tab === "sales"
+                  ? "Sales"
+                  : tab === "events"
+                    ? "Events"
+                    : "Content"}
           </p>
           <div className="relative" ref={menuRef}>
             <button
@@ -301,6 +305,7 @@ function AdminInner() {
         </div>
 
         {tab === "approvals" ? <AdminApprovals /> : null}
+        {tab === "sales" ? <AdminSales /> : null}
         {tab === "events" && admin ? <AdminTickets /> : null}
         {tab === "content" && admin ? <AdminContent /> : null}
 
