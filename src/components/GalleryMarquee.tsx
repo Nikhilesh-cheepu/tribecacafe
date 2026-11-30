@@ -34,7 +34,7 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                 {kind === "video" ? (
                   <video
                     src={shot.url}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full bg-black object-contain"
                     muted
                     playsInline
                     autoPlay
@@ -46,7 +46,7 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                   <img
                     src={shot.url}
                     alt={shot.title}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full bg-black object-contain"
                   />
                 ) : (
                   <Image
@@ -54,7 +54,7 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                     alt={shot.title}
                     fill
                     sizes="240px"
-                    className="object-cover"
+                    className="bg-black object-contain"
                   />
                 )}
                 <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">

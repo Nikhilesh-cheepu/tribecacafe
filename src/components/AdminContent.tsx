@@ -308,12 +308,12 @@ export function AdminContent() {
                 <button
                   type="button"
                   onClick={() => toggleSelect(g.id)}
-                  className="relative block aspect-[13/9] w-full"
+                  className="relative block aspect-[13/9] w-full bg-black"
                 >
                   {kind === "video" ? (
                     <video
                       src={g.url}
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full object-contain"
                       muted
                       playsInline
                     />
@@ -322,7 +322,7 @@ export function AdminContent() {
                     <img
                       src={g.url}
                       alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full object-contain"
                     />
                   )}
                   <span className="absolute top-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-extrabold text-white">
