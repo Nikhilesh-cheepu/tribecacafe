@@ -39,11 +39,12 @@ function GalleryVideo({ url }: { url: string }) {
   );
 }
 
-/** Compact auto-scrolling gallery — fixed 13:9 frames (photo or video). */
+/** Compact auto-scrolling gallery — fixed 13:9 frames (photo or video). No titles. */
 export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
   const shots = items?.length ? items : [];
   const loop = shots.length ? [...shots, ...shots] : [];
   const remote = (url: string) => url.startsWith("http");
+  void shots; // titles intentionally unused — media only
 
   if (!shots.length) {
     return (

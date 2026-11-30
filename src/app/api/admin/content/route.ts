@@ -36,11 +36,12 @@ export async function PUT(req: Request) {
 
   try {
     const current = await getSiteContent();
+    const rawGallery = Array.isArray(body.gallery) ? body.gallery : current.gallery;
     const next: SiteContent = {
       ...defaultSiteContent(),
       ...current,
       ...body,
-      gallery: Array.isArray(body.gallery) ? body.gallery : current.gallery,
+      gallery: rawGallery.map((g) => ({ ...g, title: "" })),
     };
     clearSiteContentCache();
     const content = await saveSiteContent(next);

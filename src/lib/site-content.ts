@@ -72,7 +72,11 @@ export function clearSiteContentCache() {
 }
 
 function normalize(data: Partial<SiteContent>): SiteContent {
-  const gallery = Array.isArray(data.gallery) ? data.gallery : [];
+  const gallery = (Array.isArray(data.gallery) ? data.gallery : []).map((g) => ({
+    ...g,
+    // Public gallery never shows names — keep storage field empty.
+    title: "",
+  }));
   return {
     ...defaultSiteContent(),
     ...data,

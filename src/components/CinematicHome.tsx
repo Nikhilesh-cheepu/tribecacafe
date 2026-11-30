@@ -56,7 +56,13 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
           signal: ac.signal,
         });
         const data = await res.json();
-        if (!cancelled && data.content) setContent(data.content as SiteContent);
+        if (!cancelled && data.content) {
+          const next = data.content as SiteContent;
+          setContent({
+            ...next,
+            gallery: (next.gallery || []).map((g) => ({ ...g, title: "" })),
+          });
+        }
       } catch {
         /* keep SSR / defaults */
       }
