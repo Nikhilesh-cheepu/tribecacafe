@@ -1,5 +1,6 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { useEffect, useState } from "react";
 import {
   defaultSiteContent,
@@ -12,6 +13,7 @@ export function AdminContent() {
   const [content, setContent] = useState<SiteContent>(defaultSiteContent());
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -52,12 +54,28 @@ export function AdminContent() {
     return { url: data.url as string, contentType: String(data.contentType || file.type) };
   }
 
+  /** Direct browser → Vercel Blob (fast, no serverless 4.5MB limit). */
+  async function uploadCoverDirect(file: File) {
+    const safe = file.name.replace(/[^\w.-]+/g, "_");
+    const pathname = `site/cover/${Date.now()}-${safe}`;
+    setUploadPct(0);
+    const blob = await upload(pathname, file, {
+      access: "public",
+      handleUploadUrl: "/api/admin/blob-upload",
+      multipart: true,
+      contentType: file.type || undefined,
+      onUploadProgress: ({ percentage }) => setUploadPct(Math.round(percentage)),
+    });
+    return { url: blob.url, contentType: file.type || "application/octet-stream" };
+  }
+
   async function onCoverFile(file: File | null) {
     if (!file) return;
     setLoading(true);
     setMsg(null);
+    setUploadPct(0);
     try {
-      const { url, contentType } = await uploadFile(file, "site/cover");
+      const { url, contentType } = await uploadCoverDirect(file);
       const next: SiteContent = {
         ...content,
         coverUrl: url,
@@ -65,9 +83,12 @@ export function AdminContent() {
       };
       setContent(next);
       await save(next);
+      setMsg("Cover uploaded");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Upload failed");
       setLoading(false);
+    } finally {
+      setUploadPct(null);
     }
   }
 
@@ -217,7 +238,7 @@ export function AdminContent() {
       <div className="space-y-3 rounded-2xl border border-line bg-bg-2 p-4">
         <p className="text-[10px] font-extrabold text-muted uppercase">Home cover</p>
         <p className="text-xs font-semibold text-muted">
-          Upload image/video under 4.5MB, or paste a Vercel Blob URL for larger videos.
+          Upload any size image/video — goes straight to Blob (fast, no size limit).
         </p>
         {content.coverUrl ? (
           content.coverType === "video" ? (
@@ -247,9 +268,13 @@ export function AdminContent() {
         <input
           type="file"
           accept="image/*,video/*"
+          disabled={loading}
           onChange={(e) => void onCoverFile(e.target.files?.[0] || null)}
           className="block w-full text-xs text-muted"
         />
+        {uploadPct != null ? (
+          <p className="text-xs font-bold text-green">Uploading… {uploadPct}%</p>
+        ) : null}
       </div>
 
       <div className="space-y-3 rounded-2xl border border-line bg-bg-2 p-4">

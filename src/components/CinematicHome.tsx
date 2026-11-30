@@ -33,6 +33,8 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
     initialContent || defaultSiteContent(),
   );
   const [coverReady, setCoverReady] = useState(false);
+  /** Prefer sound on; browsers may force mute until user taps unmute. */
+  const [muted, setMuted] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { scrollYProgress } = useScroll({
@@ -68,12 +70,32 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
 
   useEffect(() => {
     setCoverReady(false);
+    setMuted(false);
   }, [coverUrl]);
 
   useEffect(() => {
-    if (!coverIsVideo || !videoRef.current || !coverReady) return;
-    void videoRef.current.play().catch(() => {});
-  }, [coverIsVideo, coverReady, coverUrl]);
+    const el = videoRef.current;
+    if (!coverIsVideo || !el || !coverReady) return;
+    el.muted = muted;
+    void el.play().catch(() => {
+      // Autoplay with sound blocked — fall back to muted, user can unmute.
+      if (!muted) {
+        el.muted = true;
+        setMuted(true);
+        void el.play().catch(() => {});
+      }
+    });
+  }, [coverIsVideo, coverReady, coverUrl, muted]);
+
+  function toggleMute() {
+    const el = videoRef.current;
+    const next = !muted;
+    setMuted(next);
+    if (el) {
+      el.muted = next;
+      void el.play().catch(() => {});
+    }
+  }
 
   const waParty = brandWhatsappParty();
   const titleParts = content.heroTitle.split(/tribeca/i);
@@ -93,13 +115,13 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
               className={`h-full w-full scale-105 object-cover transition-opacity duration-200 ${
                 coverReady ? "opacity-100" : "opacity-0"
               }`}
-              muted
+              muted={muted}
               loop
               playsInline
-              preload="metadata"
+              preload="auto"
               onLoadedData={() => setCoverReady(true)}
               onCanPlay={() => setCoverReady(true)}
-              aria-hidden
+              aria-label="Tribeca Cafe cover video"
             >
               <source src={coverUrl} type="video/mp4" />
             </video>
@@ -120,6 +142,17 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
           <div className="absolute inset-0 bg-black/50" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black" />
         </motion.div>
+
+        {coverIsVideo ? (
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muted ? "Unmute cover video" : "Mute cover video"}
+            className="absolute right-4 bottom-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 md:right-6 md:bottom-6"
+          >
+            {muted ? <MuteIcon /> : <UnmuteIcon />}
+          </button>
+        ) : null}
 
         <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-24 pb-12 text-center">
           <h1 className="text-[clamp(2.1rem,7.5vw,3.6rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-white">
@@ -235,5 +268,23 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
         </div>
       </section>
     </div>
+  );
+}
+
+function MuteIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M11 5 6 9H2v6h4l5 4V5z" />
+      <path d="m23 9-6 6M17 9l6 6" />
+    </svg>
+  );
+}
+
+function UnmuteIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M11 5 6 9H2v6h4l5 4V5z" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+    </svg>
   );
 }
