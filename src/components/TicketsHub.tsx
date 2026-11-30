@@ -169,11 +169,9 @@ function HubInner() {
   const params = useSearchParams();
   const booked = params.get("booked") === "1";
   const { isSignedIn } = useAuth();
-  const [tab, setTab] = useState<Tab>(
-    booked || params.get("tab") === "mine" || params.get("tab") === "upcoming"
-      ? "mine"
-      : "book",
-  );
+  const wantMine =
+    booked || params.get("tab") === "mine" || params.get("tab") === "upcoming";
+  const [tab, setTab] = useState<Tab>(wantMine ? "mine" : "book");
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -210,10 +208,10 @@ function HubInner() {
   }, []);
 
   useEffect(() => {
-    if (booked || params.get("tab") === "mine" || params.get("tab") === "upcoming") {
-      setTab("mine");
-    }
-  }, [params, booked]);
+    // Plain /tickets (home → Tickets) always opens Book; only ?tab=mine / booked opens My tickets.
+    if (wantMine) setTab("mine");
+    else setTab("book");
+  }, [wantMine]);
 
   useEffect(() => {
     if (tab !== "mine" || !isSignedIn) {
