@@ -47,11 +47,18 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display text-xl text-ink">Contact</h2>
             <p className="mt-2">
-              Questions about privacy or your data: call{" "}
+              Cafe questions: call{" "}
               <a href={brand.phoneTel} className="text-ink underline-offset-2 hover:underline">
                 {brand.phoneDisplay}
-              </a>{" "}
-              or visit us at {brand.address}.
+              </a>
+              . Website / data issues:{" "}
+              <a
+                href={brand.supportPhoneTel}
+                className="text-ink underline-offset-2 hover:underline"
+              >
+                {brand.supportPhoneDisplay}
+              </a>
+              . Or visit us at {brand.address}.
             </p>
           </section>
         </div>

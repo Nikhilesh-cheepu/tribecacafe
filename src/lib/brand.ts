@@ -16,10 +16,16 @@ export const brand = {
   shortPlace: "Kompally, Hyderabad",
   address:
     "1st Floor, Ruby Block, Medchal Road, Sri Ganesh Nagar, Kompally, Hyderabad 500100",
-  phone: "7013884485",
-  phoneDisplay: "7013 884 485",
-  phoneTel: "tel:+917013884485",
-  whatsappUrl: "https://wa.me/917013884485",
+  /** Public cafe line (Zomato / Google) — bookings, tables, general */
+  phone: "8978634613",
+  phoneDisplay: "8978 634 613",
+  phoneTel: "tel:+918978634613",
+  whatsappUrl: "https://wa.me/918978634613",
+  /** Site / payment / ticket glitches — technical support */
+  supportPhone: "7013884485",
+  supportPhoneDisplay: "7013 884 485",
+  supportPhoneTel: "tel:+917013884485",
+  supportWhatsappUrl: "https://wa.me/917013884485",
   instagramUrl: "https://www.instagram.com/cafe_tribeca_kompally",
   instagramHandle: "@cafe_tribeca_kompally",
   mapsUrl: "https://share.google/ELmDxDhFYILdHPpkD",

@@ -37,8 +37,17 @@ function FooterInner() {
               href={brand.phoneTel}
               className="text-xs font-semibold text-white/45 transition hover:text-cinema-yellow"
             >
-              {brand.phoneDisplay}
+              Call · {brand.phoneDisplay}
             </a>
+            <p className="mt-1 text-[10px] font-semibold text-white/30">
+              Site / ticket help ·{" "}
+              <a
+                href={brand.supportPhoneTel}
+                className="underline-offset-2 hover:text-white/55 hover:underline"
+              >
+                {brand.supportPhoneDisplay}
+              </a>
+            </p>
           </div>
         </div>
 

@@ -37,9 +37,12 @@ export default function RefundsPage() {
           <section>
             <h2 className="font-display text-xl text-ink">Payment issues</h2>
             <p className="mt-2">
-              Charged but no ticket? Call{" "}
-              <a href={brand.phoneTel} className="text-ink underline-offset-2 hover:underline">
-                {brand.phoneDisplay}
+              Charged but no ticket? Call technical support{" "}
+              <a
+                href={brand.supportPhoneTel}
+                className="text-ink underline-offset-2 hover:underline"
+              >
+                {brand.supportPhoneDisplay}
               </a>{" "}
               with your order / payment reference and we will fix issuance or reverse the charge.
             </p>
