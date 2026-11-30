@@ -7,7 +7,13 @@ import {
   getCashfree,
 } from "@/lib/cashfree";
 import { listLiveEvents } from "@/lib/events-db";
-import { isTicketOptionId, ticketLabel, ticketPrice } from "@/lib/tickets";
+import {
+  cartTicketCount,
+  isTicketOptionId,
+  parseCart,
+  ticketLabel,
+  ticketPrice,
+} from "@/lib/tickets";
 import { createCashfreePendingOrder } from "@/lib/tickets-db";
 
 function normalizeWa(raw: string) {
@@ -24,10 +30,18 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   const ticketType = body?.ticketType;
-  const quantity = Number(body?.quantity ?? 1);
   const wa = normalizeWa(String(body?.whatsapp || body?.phone || ""));
+  const cart = typeof ticketType === "string" ? parseCart(ticketType) : null;
+  const quantity = cart
+    ? cartTicketCount(cart)
+    : Number(body?.quantity ?? 1);
 
-  if (!isTicketOptionId(ticketType) || !Number.isFinite(quantity) || quantity < 1 || quantity > 10) {
+  if (
+    !isTicketOptionId(ticketType) ||
+    !Number.isFinite(quantity) ||
+    quantity < 1 ||
+    quantity > 20
+  ) {
     return NextResponse.json({ error: "Invalid ticket" }, { status: 400 });
   }
   if (!wa) {
@@ -35,12 +49,12 @@ export async function POST(req: Request) {
   }
 
   const catalog = await listLiveEvents();
-  const unit = ticketPrice(ticketType, catalog);
-  if (!unit || unit < 1) {
+  const amount = cart
+    ? ticketPrice(ticketType, catalog)
+    : ticketPrice(ticketType, catalog) * quantity;
+  if (!amount || amount < 1) {
     return NextResponse.json({ error: "Unknown ticket / event" }, { status: 400 });
   }
-
-  const amount = unit * quantity;
   const cashfreeOrderId = `tc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const base = appBaseUrl();
 

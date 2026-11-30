@@ -81,6 +81,58 @@ export const WEEKEND = {
 export const SINGLE_NOTE = "Only valid for one person.";
 export const COUPLE_NOTE = "Must be one male and one female.";
 
+/** Mixed cart: `cart:{eventId}:{singleQty}:{coupleQty}` (eventId has no colons). */
+export type CartSelection = {
+  eventId: string;
+  singleQty: number;
+  coupleQty: number;
+};
+
+export function encodeCart(cart: CartSelection) {
+  return `cart:${cart.eventId}:${cart.singleQty}:${cart.coupleQty}`;
+}
+
+export function parseCart(id: string): CartSelection | null {
+  if (!id.startsWith("cart:")) return null;
+  const parts = id.split(":");
+  if (parts.length !== 4) return null;
+  const eventId = parts[1] || "";
+  const singleQty = Number(parts[2]);
+  const coupleQty = Number(parts[3]);
+  if (!eventId) return null;
+  if (!Number.isFinite(singleQty) || !Number.isFinite(coupleQty)) return null;
+  if (singleQty < 0 || coupleQty < 0 || singleQty + coupleQty < 1) return null;
+  if (singleQty > 10 || coupleQty > 10) return null;
+  return { eventId, singleQty, coupleQty };
+}
+
+export function cartTicketCount(cart: CartSelection) {
+  return cart.singleQty + cart.coupleQty;
+}
+
+export function cartPrice(cart: CartSelection, catalog: CatalogEvent[] = EVENTS) {
+  const singleUnit =
+    cart.eventId === "weekend"
+      ? bothEventsPriceFrom(catalog, "single")
+      : getEvent(cart.eventId, catalog)?.singlePrice || 0;
+  const coupleUnit =
+    cart.eventId === "weekend"
+      ? bothEventsPriceFrom(catalog, "couple")
+      : getEvent(cart.eventId, catalog)?.couplePrice || 0;
+  return singleUnit * cart.singleQty + coupleUnit * cart.coupleQty;
+}
+
+export function cartLabel(cart: CartSelection, catalog: CatalogEvent[] = EVENTS) {
+  const bits: string[] = [];
+  if (cart.singleQty > 0) {
+    bits.push(`${cart.singleQty}× ${ticketLabel(ticketOptionId(cart.eventId, "single"), catalog)}`);
+  }
+  if (cart.coupleQty > 0) {
+    bits.push(`${cart.coupleQty}× ${ticketLabel(ticketOptionId(cart.eventId, "couple"), catalog)}`);
+  }
+  return bits.join(" + ") || "Tickets";
+}
+
 export function getEvent(id: string, catalog: CatalogEvent[] = EVENTS) {
   return catalog.find((e) => e.id === id) ?? null;
 }
@@ -120,10 +172,14 @@ export function ticketLabel(id: string, catalog: CatalogEvent[] = EVENTS) {
 
 export function orderLabel(ticketType: string, catalog: CatalogEvent[] = EVENTS) {
   if (isDonationOrder(ticketType)) return "Meal donation";
+  const cart = parseCart(ticketType);
+  if (cart) return cartLabel(cart, catalog);
   return ticketLabel(ticketType, catalog);
 }
 
 export function ticketPrice(id: string, catalog: CatalogEvent[] = EVENTS) {
+  const cart = parseCart(id);
+  if (cart) return cartPrice(cart, catalog);
   const { eventId, mode } = parseTicketOption(id);
   if (eventId === "weekend") return bothEventsPriceFrom(catalog, mode);
   const e = getEvent(eventId, catalog);
@@ -131,10 +187,11 @@ export function ticketPrice(id: string, catalog: CatalogEvent[] = EVENTS) {
   return mode === "couple" ? e.couplePrice : e.singlePrice;
 }
 
-/** Legacy hardcoded ids still valid; also any `{slug}` / `{slug}_couple`. */
+/** Legacy hardcoded ids still valid; also any `{slug}` / `{slug}_couple` / cart mix. */
 export function isTicketOptionId(v: unknown): v is string {
   if (typeof v !== "string" || !v) return false;
   if (v === "donation") return false;
+  if (parseCart(v)) return true;
   if (v === "weekend" || v === "weekend_couple") return true;
   if (/^[a-z0-9][a-z0-9_-]{0,47}$/i.test(v)) return true;
   if (/^[a-z0-9][a-z0-9_-]{0,40}_couple$/i.test(v)) return true;

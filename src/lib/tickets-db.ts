@@ -6,8 +6,10 @@ import {
   isDonationOrder,
   isTicketOptionId,
   orderLabel,
+  parseCart,
   parseTicketOption,
   ticketLabel,
+  ticketOptionId,
   ticketPrice,
 } from "@/lib/tickets";
 
@@ -140,14 +142,22 @@ export async function fulfillCashfreePaidOrder(input: {
 
   const codes: string[] = existing.map((t) => t.code);
   if (existing.length === 0) {
-    for (let i = 0; i < order.quantity; i++) {
+    const cart = parseCart(order.ticketType);
+    const keys: string[] = [];
+    if (cart) {
+      for (let i = 0; i < cart.singleQty; i++) keys.push(ticketOptionId(cart.eventId, "single"));
+      for (let i = 0; i < cart.coupleQty; i++) keys.push(ticketOptionId(cart.eventId, "couple"));
+    } else {
+      for (let i = 0; i < order.quantity; i++) keys.push(order.ticketType);
+    }
+    for (const eventKey of keys) {
       const code = buildTicketCode();
       const qrPayload = ticketVerifyUrl(code);
       await db.orm.public.Ticket.create({
         id: randomUUID(),
         orderId: order.id,
         code,
-        eventKey: order.ticketType,
+        eventKey,
         whatsapp: order.whatsapp,
         qrPayload,
         checkedIn: false,

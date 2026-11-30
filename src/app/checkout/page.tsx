@@ -12,8 +12,10 @@ import {
   SINGLE_NOTE,
   EVENTS,
   WEEKEND,
+  cartTicketCount,
   getEvent,
   isTicketOptionId,
+  parseCart,
   parseTicketOption,
   ticketLabel,
   ticketPrice,
@@ -21,13 +23,34 @@ import {
 } from "@/lib/tickets";
 
 function ticketMeta(id: string, catalog: CatalogEvent[]) {
+  const cart = parseCart(id);
+  if (cart) {
+    const e = cart.eventId === "weekend" ? null : getEvent(cart.eventId, catalog);
+    return {
+      name: ticketLabel(id, catalog),
+      line:
+        cart.eventId === "weekend"
+          ? `${WEEKEND.days} · save ₹${BOTH_EVENTS_SAVE}`
+          : e
+            ? `${e.day} · ${e.date}`
+            : cart.eventId,
+      couple: cart.coupleQty > 0,
+      single: cart.singleQty > 0,
+      price: ticketPrice(id, catalog),
+      cart,
+      unitPrice: false as const,
+    };
+  }
   const { eventId, mode } = parseTicketOption(id);
   if (eventId === "weekend") {
     return {
       name: ticketLabel(id, catalog),
       line: `${WEEKEND.days} · save ₹${BOTH_EVENTS_SAVE}`,
       couple: mode === "couple",
+      single: mode === "single",
       price: ticketPrice(id, catalog),
+      cart: null,
+      unitPrice: true as const,
     };
   }
   const e = getEvent(eventId, catalog);
@@ -35,7 +58,10 @@ function ticketMeta(id: string, catalog: CatalogEvent[]) {
     name: ticketLabel(id, catalog),
     line: e ? `${e.day} · ${e.date}` : eventId,
     couple: mode === "couple",
+    single: mode === "single",
     price: ticketPrice(id, catalog),
+    cart: null,
+    unitPrice: true as const,
   };
 }
 
@@ -72,7 +98,10 @@ function CheckoutBody() {
     };
   }, []);
 
-  const total = useMemo(() => ticket.price * qty, [ticket.price, qty]);
+  const total = useMemo(() => {
+    if (ticket.cart) return ticket.price;
+    return ticket.price * qty;
+  }, [ticket.price, ticket.cart, qty]);
 
   async function ensureCashfree(mode: "sandbox" | "production") {
     if (!cashfreeRef.current) {
@@ -183,21 +212,28 @@ function CheckoutBody() {
         <p className="text-[10px] font-bold tracking-[0.22em] text-orange uppercase">Buy now</p>
         <h1 className="font-display mt-1 text-2xl tracking-tight text-ink">{ticket.name}</h1>
         <p className="mt-1 text-sm font-bold text-muted">
-          {ticket.line} · ₹{ticket.price} each
+          {ticket.line}
+          {ticket.cart ? ` · ₹${ticket.price} total` : ` · ₹${ticket.price} each`}
         </p>
         <section className="mt-3 rounded-2xl border border-line bg-bg-2 px-3.5 py-3">
           <p className="text-[10px] font-extrabold tracking-[0.18em] text-muted uppercase">
             Terms & conditions
           </p>
           <ul className="mt-2 space-y-1.5 text-[11px] font-semibold leading-snug text-muted">
-            <li className={ticket.couple ? "" : "text-ink"}>
+            <li className={ticket.single ? "text-ink" : ""}>
               <span className="font-extrabold text-green">Single:</span> {SINGLE_NOTE}
             </li>
             <li className={ticket.couple ? "text-ink" : ""}>
               <span className="font-extrabold text-pink">Couple:</span> {COUPLE_NOTE}
             </li>
           </ul>
-          {ticket.couple ? (
+          {ticket.cart ? (
+            <p className="mt-2 text-[11px] font-extrabold text-orange">
+              {ticket.cart.singleQty > 0 ? `${ticket.cart.singleQty} single. ` : ""}
+              {ticket.cart.coupleQty > 0 ? `${ticket.cart.coupleQty} couple. ` : ""}
+              {ticket.cart.coupleQty > 0 ? COUPLE_NOTE : SINGLE_NOTE}
+            </p>
+          ) : ticket.couple ? (
             <p className="mt-2 text-[11px] font-extrabold text-orange">
               You’re buying a couple ticket — {COUPLE_NOTE}
             </p>
@@ -208,46 +244,53 @@ function CheckoutBody() {
           )}
         </section>
 
-        <div className="mt-4">
-          <p className="text-[10px] font-extrabold tracking-[0.2em] text-muted uppercase">
-            Quantity
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setQty(n)}
-                className={`h-8 min-w-8 rounded-full px-2.5 text-xs font-extrabold transition ${
-                  qty === n
-                    ? "bg-blue text-white"
-                    : "border border-line bg-bg-2 text-muted hover:text-ink"
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-            <div className="flex items-center rounded-full border border-line bg-bg-2">
-              <button
-                type="button"
-                disabled={qty <= 1}
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="flex h-8 w-8 items-center justify-center text-base font-bold disabled:opacity-30"
-              >
-                −
-              </button>
-              <span className="min-w-5 text-center text-xs font-extrabold">{qty}</span>
-              <button
-                type="button"
-                disabled={qty >= 10}
-                onClick={() => setQty((q) => Math.min(10, q + 1))}
-                className="flex h-8 w-8 items-center justify-center text-base font-bold disabled:opacity-30"
-              >
-                +
-              </button>
+        {!ticket.cart ? (
+          <div className="mt-4">
+            <p className="text-[10px] font-extrabold tracking-[0.2em] text-muted uppercase">
+              Quantity
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setQty(n)}
+                  className={`h-8 min-w-8 rounded-full px-2.5 text-xs font-extrabold transition ${
+                    qty === n
+                      ? "bg-blue text-white"
+                      : "border border-line bg-bg-2 text-muted hover:text-ink"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+              <div className="flex items-center rounded-full border border-line bg-bg-2">
+                <button
+                  type="button"
+                  disabled={qty <= 1}
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="flex h-8 w-8 items-center justify-center text-base font-bold disabled:opacity-30"
+                >
+                  −
+                </button>
+                <span className="min-w-5 text-center text-xs font-extrabold">{qty}</span>
+                <button
+                  type="button"
+                  disabled={qty >= 10}
+                  onClick={() => setQty((q) => Math.min(10, q + 1))}
+                  className="flex h-8 w-8 items-center justify-center text-base font-bold disabled:opacity-30"
+                >
+                  +
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <p className="mt-3 text-xs font-semibold text-muted">
+            {cartTicketCount(ticket.cart)} ticket
+            {cartTicketCount(ticket.cart) === 1 ? "" : "s"} in this order
+          </p>
+        )}
 
         <label className="mt-3 block">
           <span className="text-[10px] font-bold tracking-wide text-green uppercase">
