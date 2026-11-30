@@ -3,14 +3,17 @@
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { brand } from "@/lib/brand";
 import { unpackEventBlurb } from "@/lib/gemini";
+import { absoluteUrl, shareOrCopy } from "@/lib/share";
 import {
   BOTH_EVENTS_SAVE,
   EVENTS,
   bothEventsPriceFrom,
   encodeCart,
+  eventSharePath,
   type CatalogEvent,
 } from "@/lib/tickets";
 
@@ -22,10 +25,12 @@ type Props = {
 
 /** Compact book UI — larger 4:5 flyer, independent Single + Couple qtys. */
 export function TicketsSwipe({ embedded = false }: Props) {
+  const params = useSearchParams();
   const [events, setEvents] = useState<CatalogEvent[]>(EVENTS);
   const [index, setIndex] = useState(0);
   const [singleQty, setSingleQty] = useState(1);
   const [coupleQty, setCoupleQty] = useState(0);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-120, 0, 120], [-4, 0, 4]);
 
@@ -37,7 +42,6 @@ export function TicketsSwipe({ embedded = false }: Props) {
         const data = await res.json();
         if (!cancelled && Array.isArray(data.events) && data.events.length) {
           setEvents(data.events);
-          setIndex(0);
         }
       } catch {
         /* seed */
@@ -47,6 +51,17 @@ export function TicketsSwipe({ embedded = false }: Props) {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const ev = params.get("event")?.trim();
+    if (!ev || !events.length) return;
+    if (ev === "weekend" || ev === "both") {
+      if (events.length >= 2) setIndex(events.length);
+      return;
+    }
+    const i = events.findIndex((e) => e.id === ev);
+    if (i >= 0) setIndex(i);
+  }, [events, params]);
 
   const canBoth = events.length >= 2;
   const slideCount = events.length + (canBoth ? 1 : 0);
@@ -90,6 +105,25 @@ export function TicketsSwipe({ embedded = false }: Props) {
   const summaryBits: string[] = [];
   if (singleQty > 0) summaryBits.push(`${singleQty} single`);
   if (coupleQty > 0) summaryBits.push(`${coupleQty} couple`);
+
+  async function onShare() {
+    const path = eventSharePath(eventId);
+    const url = absoluteUrl(path);
+    const title = isBundle
+      ? "Both nights · Tribeca Cafe"
+      : `${event?.name || "Event"} · Tribeca Cafe`;
+    try {
+      const mode = await shareOrCopy({
+        title,
+        text: `Book ${title}`,
+        url,
+      });
+      setShareMsg(mode === "copied" ? "Link copied" : "Shared");
+      window.setTimeout(() => setShareMsg(null), 2000);
+    } catch {
+      /* cancelled */
+    }
+  }
 
   if (!events.length) {
     return <p className="px-2 py-6 text-center text-sm text-muted">No live events yet</p>;
@@ -140,21 +174,42 @@ export function TicketsSwipe({ embedded = false }: Props) {
 
       {!isBundle && event ? (
         <section className="shrink-0 px-0.5">
-          <p className="text-sm font-extrabold text-ink">
-            {event.name}
-            <span className="text-xs font-semibold text-muted">
-              {" "}
-              · {event.day} · {event.date}
-            </span>
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-sm font-extrabold text-ink">
+              {event.name}
+              <span className="text-xs font-semibold text-muted">
+                {" "}
+                · {event.day} · {event.date}
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={() => void onShare()}
+              className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[10px] font-extrabold text-muted transition hover:text-ink"
+            >
+              Share
+            </button>
+          </div>
           <p className="mt-1 line-clamp-3 text-xs font-semibold leading-snug text-muted">
             {copy.details || copy.blurb}
           </p>
+          {shareMsg ? (
+            <p className="mt-1 text-[10px] font-bold text-green">{shareMsg}</p>
+          ) : null}
         </section>
       ) : (
-        <p className="shrink-0 text-xs font-semibold text-orange">
-          Exclusive · {events[0]?.name} + {events[1]?.name} · save ₹{BOTH_EVENTS_SAVE}
-        </p>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-orange">
+            Exclusive · {events[0]?.name} + {events[1]?.name} · save ₹{BOTH_EVENTS_SAVE}
+          </p>
+          <button
+            type="button"
+            onClick={() => void onShare()}
+            className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[10px] font-extrabold text-muted transition hover:text-ink"
+          >
+            Share
+          </button>
+        </div>
       )}
 
       <div className="grid shrink-0 grid-cols-2 gap-1.5">

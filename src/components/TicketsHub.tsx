@@ -4,6 +4,7 @@ import { Show, SignInButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { absoluteUrl, shareOrCopy } from "@/lib/share";
 import { TicketsSwipe } from "./TicketsSwipe";
 
 type TicketRow = {
@@ -93,9 +94,25 @@ function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
       ) : null}
 
       {t.ticketPageUrl && !used ? (
-        <Link href={t.ticketPageUrl} className="mt-1.5 block text-center text-[11px] font-bold text-pink">
-          Open ticket →
-        </Link>
+        <div className="mt-2 flex items-center justify-center gap-3">
+          <Link href={t.ticketPageUrl} className="text-[11px] font-bold text-pink">
+            Open ticket →
+          </Link>
+          <button
+            type="button"
+            className="text-[11px] font-bold text-muted transition hover:text-ink"
+            onClick={() => {
+              const url = absoluteUrl(t.ticketPageUrl!);
+              void shareOrCopy({
+                title: t.eventLabel,
+                text: `My Tribeca ticket${t.code ? ` · ${t.code}` : ""}`,
+                url,
+              }).catch(() => {});
+            }}
+          >
+            Share
+          </button>
+        </div>
       ) : null}
     </article>
   );

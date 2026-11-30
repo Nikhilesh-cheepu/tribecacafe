@@ -52,6 +52,25 @@ export const EVENTS: CatalogEvent[] = [
 /** ₹100 off when booking both of the first two live events */
 export const BOTH_EVENTS_SAVE = 100;
 
+/** Admins still see list price; checkout charges this (server-enforced). */
+export const ADMIN_CHECKOUT_RUPEES = 1;
+
+export function adminPayPrice(listPriceRupees: number, isAdmin: boolean) {
+  if (!isAdmin) return { listPrice: listPriceRupees, payPrice: listPriceRupees, discount: 0 };
+  const list = Math.max(0, listPriceRupees);
+  const payPrice = Math.min(list, ADMIN_CHECKOUT_RUPEES) || ADMIN_CHECKOUT_RUPEES;
+  return {
+    listPrice: list,
+    payPrice,
+    discount: Math.max(0, list - payPrice),
+  };
+}
+
+/** Deep link into the tickets book UI for an event (or both-nights bundle). */
+export function eventSharePath(eventId: string) {
+  return `/tickets?event=${encodeURIComponent(eventId)}`;
+}
+
 export function bothEventsPriceFrom(
   events: CatalogEvent[],
   mode: TicketMode,

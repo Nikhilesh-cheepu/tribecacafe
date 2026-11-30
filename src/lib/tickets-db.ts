@@ -188,9 +188,15 @@ export async function createVenueBooking(input: {
   whatsapp: string;
   clerkUserId: string;
   quantity?: number;
+  /** Override charged amount (e.g. admin ₹1). */
+  amountPaise?: number;
 }) {
   const quantity = input.quantity ?? 1;
-  const amountPaise = ticketPrice(input.ticketType) * 100 * quantity;
+  const cart = parseCart(input.ticketType);
+  const listPaise = cart
+    ? ticketPrice(input.ticketType) * 100
+    : ticketPrice(input.ticketType) * 100 * quantity;
+  const amountPaise = input.amountPaise ?? listPaise;
   const orderId = randomUUID();
   const parsed = parseTicketOption(input.ticketType);
   const venueRef =

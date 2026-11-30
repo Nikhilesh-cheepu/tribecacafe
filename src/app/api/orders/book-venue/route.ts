@@ -1,7 +1,15 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { isAdminUser } from "@/lib/admin";
+import { listLiveEvents } from "@/lib/events-db";
+import {
+  adminPayPrice,
+  cartTicketCount,
+  isTicketOptionId,
+  parseCart,
+  ticketPrice,
+} from "@/lib/tickets";
 import { createVenueBooking } from "@/lib/tickets-db";
-import { isTicketOptionId } from "@/lib/tickets";
 
 function normalizeWa(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -27,11 +35,28 @@ export async function POST(req: Request) {
   }
 
   try {
+    const catalog = await listLiveEvents();
+    const cart = parseCart(ticketType);
+    const quantity = cart
+      ? cartTicketCount(cart)
+      : Number(body?.quantity ?? 1) || 1;
+    const listAmount = cart
+      ? ticketPrice(ticketType, catalog)
+      : ticketPrice(ticketType, catalog) * quantity;
+    const user = await currentUser();
+    const admin = isAdminUser(
+      user
+        ? { id: user.id, publicMetadata: user.publicMetadata as Record<string, unknown> }
+        : { id: userId },
+    );
+    const { payPrice } = adminPayPrice(listAmount, admin);
+
     const booked = await createVenueBooking({
       ticketType,
       whatsapp: wa,
       clerkUserId: userId,
-      quantity: Number(body?.quantity ?? 1) || 1,
+      quantity,
+      amountPaise: payPrice * 100,
     });
 
     return NextResponse.json({
@@ -41,6 +66,7 @@ export async function POST(req: Request) {
       eventLabel: booked.eventLabel,
       amount: booked.amount,
       status: booked.status,
+      adminDiscount: admin,
       message: "Saved. Pay at venue — status in My tickets.",
     });
   } catch (e) {

@@ -1,17 +1,19 @@
 "use client";
 
 import { load } from "@cashfreepayments/cashfree-js";
-import { Show, SignInButton, useAuth } from "@clerk/nextjs";
+import { Show, SignInButton, useAuth, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Nav } from "@/components/Nav";
+import { isAdminUser } from "@/lib/admin";
 import {
   BOTH_EVENTS_SAVE,
   COUPLE_NOTE,
   SINGLE_NOTE,
   EVENTS,
   WEEKEND,
+  adminPayPrice,
   cartTicketCount,
   getEvent,
   isTicketOptionId,
@@ -74,6 +76,8 @@ function CheckoutBody() {
   const ticket = ticketMeta(ticketId, catalog);
   const initialQty = Math.min(10, Math.max(1, Number(params.get("qty") || 1) || 1));
   const { isSignedIn } = useAuth();
+  const { user } = useUser();
+  const admin = isAdminUser(user);
   const [phone, setPhone] = useState("");
   const [qty, setQty] = useState(initialQty);
   const [loading, setLoading] = useState(false);
@@ -98,10 +102,16 @@ function CheckoutBody() {
     };
   }, []);
 
-  const total = useMemo(() => {
+  const listTotal = useMemo(() => {
     if (ticket.cart) return ticket.price;
     return ticket.price * qty;
   }, [ticket.price, ticket.cart, qty]);
+
+  const pricing = useMemo(
+    () => adminPayPrice(listTotal, admin),
+    [listTotal, admin],
+  );
+  const total = pricing.payPrice;
 
   async function ensureCashfree(mode: "sandbox" | "production") {
     if (!cashfreeRef.current) {
@@ -215,6 +225,29 @@ function CheckoutBody() {
           {ticket.line}
           {ticket.cart ? ` · ₹${ticket.price} total` : ` · ₹${ticket.price} each`}
         </p>
+
+        <section className="mt-3 rounded-2xl border border-line bg-bg-2 px-3.5 py-3">
+          <div className="flex items-center justify-between text-sm font-semibold text-muted">
+            <span>Subtotal</span>
+            <span className="text-ink">₹{pricing.listPrice}</span>
+          </div>
+          {admin && pricing.discount > 0 ? (
+            <div className="mt-1.5 flex items-center justify-between text-sm font-semibold text-green">
+              <span>Admin discount</span>
+              <span>−₹{pricing.discount}</span>
+            </div>
+          ) : null}
+          <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-sm font-extrabold text-ink">
+            <span>Pay now</span>
+            <span>₹{total}</span>
+          </div>
+          {admin ? (
+            <p className="mt-1.5 text-[10px] font-bold text-muted">
+              Admin checkout · list price shown, you pay ₹1
+            </p>
+          ) : null}
+        </section>
+
         <section className="mt-3 rounded-2xl border border-line bg-bg-2 px-3.5 py-3">
           <p className="text-[10px] font-extrabold tracking-[0.18em] text-muted uppercase">
             Terms & conditions

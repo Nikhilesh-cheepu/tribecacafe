@@ -1,5 +1,6 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { isAdminUser } from "@/lib/admin";
 import {
   appBaseUrl,
   cashfreeCustomerId,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/cashfree";
 import { listLiveEvents } from "@/lib/events-db";
 import {
+  adminPayPrice,
   cartTicketCount,
   isTicketOptionId,
   parseCart,
@@ -49,12 +51,20 @@ export async function POST(req: Request) {
   }
 
   const catalog = await listLiveEvents();
-  const amount = cart
+  const listAmount = cart
     ? ticketPrice(ticketType, catalog)
     : ticketPrice(ticketType, catalog) * quantity;
-  if (!amount || amount < 1) {
+  if (!listAmount || listAmount < 1) {
     return NextResponse.json({ error: "Unknown ticket / event" }, { status: 400 });
   }
+  const user = await currentUser();
+  const admin = isAdminUser(
+    user
+      ? { id: user.id, publicMetadata: user.publicMetadata as Record<string, unknown> }
+      : { id: userId },
+  );
+  const { listPrice, payPrice, discount } = adminPayPrice(listAmount, admin);
+  const amount = payPrice;
   const cashfreeOrderId = `tc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const base = appBaseUrl();
 
@@ -74,7 +84,9 @@ export async function POST(req: Request) {
       order_id: cashfreeOrderId,
       order_amount: amount,
       order_currency: "INR",
-      order_note: ticketLabel(ticketType, catalog),
+      order_note: admin
+        ? `${ticketLabel(ticketType, catalog)} · admin ₹1`
+        : ticketLabel(ticketType, catalog),
       customer_details: {
         customer_id: cashfreeCustomerId(userId),
         customer_phone: wa,
@@ -86,6 +98,7 @@ export async function POST(req: Request) {
       order_tags: {
         ticketType,
         dbOrderId: booked.orderId,
+        ...(admin ? { adminDiscount: "1" } : {}),
       },
     });
 
@@ -102,6 +115,9 @@ export async function POST(req: Request) {
       orderId: booked.orderId,
       cashfreeOrderId,
       amount,
+      listPrice,
+      discount,
+      adminDiscount: admin,
       paymentSessionId,
       env: cashfreeMode(),
     });
