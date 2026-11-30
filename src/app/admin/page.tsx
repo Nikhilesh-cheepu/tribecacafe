@@ -17,14 +17,19 @@ import { brand } from "@/lib/brand";
 type TicketInfo = {
   code: string;
   eventLabel: string;
+  holderName?: string | null;
   whatsapp?: string | null;
+  phone?: string | null;
   checkedIn?: boolean;
   paymentStatus?: string;
   amountDue?: number;
   paymentPending?: boolean;
+  rejected?: boolean;
+  rejectReason?: string | null;
 };
 
 type AdminTab = "door" | "approvals" | "events" | "content";
+type DoorStage = "scan" | "review";
 
 function AdminInner() {
   const { user, isLoaded } = useUser();
@@ -35,9 +40,25 @@ function AdminInner() {
   const [tab, setTab] = useState<AdminTab>("door");
   const [code, setCode] = useState(params.get("code") || "");
   const [info, setInfo] = useState<TicketInfo | null>(null);
+  const [stage, setStage] = useState<DoorStage>("scan");
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectPin, setRejectPin] = useState("");
+  const [scanReset, setScanReset] = useState(0);
+
+  function resetDoor(nextMsg?: string) {
+    setInfo(null);
+    setStage("scan");
+    setRejectOpen(false);
+    setRejectReason("");
+    setRejectPin("");
+    setCode("");
+    setScanReset((n) => n + 1);
+    setMsg(nextMsg ?? null);
+  }
 
   const lookup = useCallback(async (raw: string) => {
     const next = parseTicketCodeFromScan(raw);
@@ -45,16 +66,25 @@ function AdminInner() {
     setCode(next);
     setLoading(true);
     setMsg(null);
+    setRejectOpen(false);
+    setRejectReason("");
+    setRejectPin("");
     try {
       const res = await fetch(`/api/admin/checkin?code=${encodeURIComponent(next)}`);
       const data = await res.json();
       if (!res.ok) {
         setInfo(null);
+        setStage("scan");
         setMsg(data.error || "Not found");
         return;
       }
       setInfo(data);
-      if (data.paymentPending && !data.checkedIn) {
+      setStage("review");
+      if (data.checkedIn && data.rejected) {
+        setMsg(`Already rejected${data.rejectReason ? ` · ${data.rejectReason}` : ""}`);
+      } else if (data.checkedIn) {
+        setMsg("Already checked in");
+      } else if (data.paymentPending) {
         setMsg(`Payment pending · ₹${data.amountDue ?? "—"} — collect at door`);
       }
     } finally {
@@ -125,8 +155,33 @@ function AdminInner() {
         }
         return;
       }
-      setMsg(`Checked in · ${data.eventLabel}`);
-      setInfo((prev) => (prev ? { ...prev, checkedIn: true } : prev));
+      resetDoor(`Checked in · ${data.eventLabel}${data.whatsapp ? ` · ${data.whatsapp}` : ""}`);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function rejectTicket() {
+    if (!code.trim()) return;
+    setLoading(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/admin/checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: code.trim(),
+          action: "reject",
+          reason: rejectReason.trim(),
+          pin: rejectPin.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMsg(data.error || "Reject failed");
+        return;
+      }
+      resetDoor(`Rejected · ${data.eventLabel}${data.reason ? ` · ${data.reason}` : ""}`);
     } finally {
       setLoading(false);
     }
@@ -162,8 +217,10 @@ function AdminInner() {
     );
   }
 
-  const pending = Boolean(info?.paymentPending && !info.checkedIn);
-  const ready = Boolean(info && !info.checkedIn && !info.paymentPending);
+  const pending = Boolean(info?.paymentPending && !info?.checkedIn && !info?.rejected);
+  const ready = Boolean(info && !info.checkedIn && !info.paymentPending && !info.rejected);
+  const customerNo = info?.whatsapp || info?.phone || null;
+  const reviewing = tab === "door" && stage === "review" && Boolean(info);
   const tabs = (
     [
       { id: "door" as const, label: "Door" },
@@ -232,7 +289,11 @@ function AdminInner() {
               animate={{ opacity: 1, y: 0 }}
               className="mt-8"
             >
-              <QrScanner onScan={(c) => void lookup(c)} />
+              <QrScanner
+                onScan={(c) => void lookup(c)}
+                active={!reviewing}
+                resetKey={scanReset}
+              />
             </motion.div>
 
             <button
@@ -262,56 +323,148 @@ function AdminInner() {
               </div>
             ) : null}
 
-            {info ? (
-              <div className="mt-6 rounded-[1.25rem] border border-line bg-bg-2 p-4">
-                <p className="font-display text-2xl text-ink">{info.eventLabel}</p>
-                <p className="mt-1 font-mono text-sm text-muted">{info.code}</p>
-                {info.whatsapp ? (
-                  <p className="mt-2 text-sm text-muted">WA · {info.whatsapp}</p>
-                ) : null}
-                <p
-                  className={`mt-3 text-sm font-bold ${
-                    info.checkedIn ? "text-orange" : pending ? "text-blue" : "text-green"
-                  }`}
-                >
-                  {info.checkedIn
-                    ? "Already checked in"
-                    : pending
-                      ? `Payment pending · ₹${info.amountDue ?? "—"}`
-                      : `Paid · ₹${info.amountDue ?? "—"} · ready`}
-                </p>
-                {info.paymentStatus ? (
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                    Status · {info.paymentStatus}
-                  </p>
-                ) : null}
+            {msg ? <p className="mt-4 text-sm font-bold text-pink">{msg}</p> : null}
 
-                {!info.checkedIn ? (
-                  <div className="mt-4 space-y-2">
-                    {pending ? (
+            {reviewing && info ? (
+              <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 md:items-center md:p-4">
+                <button
+                  type="button"
+                  aria-label="Close ticket review"
+                  className="absolute inset-0 cursor-default"
+                  onClick={() => resetDoor()}
+                />
+                <div className="relative z-10 w-full max-w-md rounded-t-[1.5rem] border border-line bg-bg-2 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.45)] md:rounded-[1.5rem] md:pb-5">
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" />
+                  <p className="text-[10px] font-extrabold tracking-[0.2em] text-green uppercase">
+                    Ticket verified
+                  </p>
+                  <p className="font-display mt-1 text-2xl text-ink">{info.eventLabel}</p>
+                  <p className="mt-1 font-mono text-sm text-muted">{info.code}</p>
+
+                  <div className="mt-4 space-y-2 rounded-2xl border border-line bg-bg px-3.5 py-3">
+                    {info.holderName ? (
+                      <p className="text-sm font-bold text-ink">
+                        Guest · <span className="font-semibold text-white/80">{info.holderName}</span>
+                      </p>
+                    ) : null}
+                    <p className="text-sm font-bold text-ink">
+                      Customer no ·{" "}
+                      <span className="font-mono font-semibold text-cinema-yellow">
+                        {customerNo || "—"}
+                      </span>
+                    </p>
+                    <p className="text-xs font-semibold text-muted">
+                      Amount · ₹{info.amountDue ?? "—"}
+                    </p>
+                  </div>
+
+                  <p
+                    className={`mt-3 text-sm font-bold ${
+                      info.rejected || info.checkedIn
+                        ? "text-orange"
+                        : pending
+                          ? "text-blue"
+                          : "text-green"
+                    }`}
+                  >
+                    {info.rejected
+                      ? `Rejected${info.rejectReason ? ` · ${info.rejectReason}` : ""}`
+                      : info.checkedIn
+                        ? "Already checked in"
+                        : pending
+                          ? `Payment pending · ₹${info.amountDue ?? "—"}`
+                          : `Paid · ready for entry`}
+                  </p>
+
+                  {!info.checkedIn && !info.rejected ? (
+                    <div className="mt-4 space-y-2">
+                      {pending ? (
+                        <button
+                          type="button"
+                          onClick={() => void markPaid()}
+                          disabled={loading}
+                          className="w-full rounded-full bg-blue px-4 py-3 text-sm font-extrabold text-white disabled:opacity-40"
+                        >
+                          Mark payment done
+                        </button>
+                      ) : null}
                       <button
                         type="button"
-                        onClick={() => void markPaid()}
-                        disabled={loading}
-                        className="w-full rounded-full bg-blue px-4 py-3 text-sm font-extrabold text-white disabled:opacity-40"
+                        onClick={() => void checkIn()}
+                        disabled={loading || pending}
+                        className="w-full rounded-full bg-green px-4 py-3.5 text-sm font-extrabold text-black disabled:opacity-40"
                       >
-                        Mark payment done
+                        {ready ? "Check in" : "Check in (after payment)"}
                       </button>
-                    ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setRejectOpen((v) => !v)}
+                        disabled={loading}
+                        className="w-full rounded-full border border-red/40 px-4 py-3 text-sm font-extrabold text-red disabled:opacity-40"
+                      >
+                        {rejectOpen ? "Hide reject" : "Reject"}
+                      </button>
+
+                      {rejectOpen ? (
+                        <div className="space-y-2 rounded-2xl border border-red/30 bg-red/5 p-3">
+                          <label className="block">
+                            <span className="text-[10px] font-bold tracking-wide text-muted uppercase">
+                              Reason
+                            </span>
+                            <textarea
+                              value={rejectReason}
+                              onChange={(e) => setRejectReason(e.target.value)}
+                              rows={2}
+                              placeholder="Why is this guest rejected?"
+                              className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-red"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-[10px] font-bold tracking-wide text-muted uppercase">
+                              Reject password
+                            </span>
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              value={rejectPin}
+                              onChange={(e) => setRejectPin(e.target.value)}
+                              placeholder="••••"
+                              className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2 font-mono text-sm tracking-[0.3em] text-ink outline-none focus:border-red"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => void rejectTicket()}
+                            disabled={
+                              loading || rejectReason.trim().length < 2 || rejectPin.trim().length < 4
+                            }
+                            className="w-full rounded-full bg-red px-4 py-3 text-sm font-extrabold text-white disabled:opacity-40"
+                          >
+                            Confirm reject
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => void checkIn()}
-                      disabled={loading || pending}
-                      className="w-full rounded-full bg-green px-4 py-3 text-sm font-extrabold text-black disabled:opacity-40"
+                      onClick={() => resetDoor()}
+                      className="mt-4 w-full rounded-full border border-line px-4 py-3 text-sm font-extrabold text-ink"
                     >
-                      {ready ? "Check in guest" : "Check in (after payment)"}
+                      Scan next
                     </button>
-                  </div>
-                ) : null}
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => resetDoor()}
+                    className="mt-3 w-full text-center text-xs font-bold text-muted"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             ) : null}
-
-            {msg ? <p className="mt-4 text-sm font-bold text-pink">{msg}</p> : null}
           </>
         ) : null}
       </div>

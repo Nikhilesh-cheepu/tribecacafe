@@ -433,6 +433,9 @@ export async function checkInTicket(code: string) {
   if (ticket.checkedIn) {
     return { ok: false as const, error: "Already checked in", ticket };
   }
+  if (order?.status === "rejected") {
+    return { ok: false as const, error: "Ticket was rejected at door", ticket };
+  }
   if (!order || order.status !== "paid") {
     return {
       ok: false as const,
@@ -451,6 +454,37 @@ export async function checkInTicket(code: string) {
   return {
     ok: true as const,
     ticket: { ...ticket, checkedIn: true, checkedInAt: new Date() },
+  };
+}
+
+/** Door reject — burns QR, stores reason on the order. */
+export async function rejectDoorTicket(code: string, reason: string) {
+  const row = await findTicketWithOrder(code);
+  if (!row) return { ok: false as const, error: "Ticket not found" };
+  const { ticket, order } = row;
+  if (ticket.checkedIn) {
+    return { ok: false as const, error: "Already checked in / closed", ticket };
+  }
+  if (order?.status === "rejected") {
+    return { ok: false as const, error: "Already rejected", ticket };
+  }
+  const note = `Door reject: ${reason.trim().slice(0, 280)}`;
+  if (order) {
+    await db.orm.public.Order.where({ id: order.id }).update({
+      status: "rejected",
+      paymentNote: note,
+    });
+  }
+  await db.orm.public.Ticket.where({ id: ticket.id }).update({
+    checkedIn: true,
+    checkedInAt: new Date(),
+  });
+  return {
+    ok: true as const,
+    ticket: { ...ticket, checkedIn: true, checkedInAt: new Date() },
+    reason: reason.trim(),
+    eventLabel: ticketLabel(ticket.eventKey),
+    whatsapp: ticket.whatsapp,
   };
 }
 

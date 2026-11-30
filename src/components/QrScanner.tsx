@@ -7,16 +7,32 @@ import { parseTicketCodeFromScan } from "@/lib/admin";
 type Props = {
   onScan: (code: string) => void;
   active?: boolean;
+  /** Bump to allow the same QR to fire again after a door action. */
+  resetKey?: number;
 };
 
-export function QrScanner({ onScan, active = true }: Props) {
+export function QrScanner({ onScan, active = true, resetKey = 0 }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastRef = useRef("");
+  const onScanRef = useRef(onScan);
+  onScanRef.current = onScan;
 
   useEffect(() => {
-    if (!active) return;
+    lastRef.current = "";
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (!active) {
+      setRunning(false);
+      const s = scannerRef.current;
+      scannerRef.current = null;
+      if (s?.isScanning) {
+        void s.stop().catch(() => undefined);
+      }
+      return;
+    }
     let cancelled = false;
     const id = "tribeca-qr-reader";
 
@@ -31,7 +47,7 @@ export function QrScanner({ onScan, active = true }: Props) {
             const code = parseTicketCodeFromScan(decoded);
             if (!code || code === lastRef.current) return;
             lastRef.current = code;
-            onScan(code);
+            onScanRef.current(code);
           },
           () => undefined,
         );
@@ -57,14 +73,22 @@ export function QrScanner({ onScan, active = true }: Props) {
         void s.stop().catch(() => undefined);
       }
     };
-  }, [active, onScan]);
+  }, [active]);
 
   return (
     <div className="overflow-hidden rounded-[1.25rem] border border-line bg-bg-2">
-      <div id="tribeca-qr-reader" className="min-h-[240px] w-full overflow-hidden" />
-      {running ? (
+      <div
+        id="tribeca-qr-reader"
+        className={`min-h-[240px] w-full overflow-hidden ${active ? "" : "opacity-40"}`}
+      />
+      {active && running ? (
         <p className="px-3 py-2 text-center text-xs font-semibold text-green">
           Scanner on · point at ticket QR
+        </p>
+      ) : null}
+      {!active ? (
+        <p className="px-3 py-2 text-center text-xs font-semibold text-muted">
+          Scanner paused · finish check-in or reject
         </p>
       ) : null}
       {error ? (
