@@ -1,6 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { isAdminUser } from "@/lib/admin";
+import { isStaffUser } from "@/lib/admin";
 import {
   approvePendingOrder,
   listPendingOrders,
@@ -10,11 +10,11 @@ import { orderLabel } from "@/lib/tickets";
 import { selfSaveWhatsAppLink, ticketWhatsAppMessage } from "@/lib/whatsapp";
 import { ticketVerifyUrl } from "@/lib/qr";
 
-async function requireAdmin() {
+async function requireDoorStaff() {
   const { userId } = await auth();
   if (!userId) return false;
   const user = await currentUser();
-  return isAdminUser(
+  return isStaffUser(
     user
       ? { id: user.id, publicMetadata: user.publicMetadata as Record<string, unknown> }
       : { id: userId },
@@ -22,8 +22,8 @@ async function requireAdmin() {
 }
 
 export async function GET() {
-  if (!(await requireAdmin())) {
-    return NextResponse.json({ error: "Admin only" }, { status: 403 });
+  if (!(await requireDoorStaff())) {
+    return NextResponse.json({ error: "Staff only" }, { status: 403 });
   }
 
   const pending = await listPendingOrders();
@@ -44,8 +44,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!(await requireAdmin())) {
-    return NextResponse.json({ error: "Admin only" }, { status: 403 });
+  if (!(await requireDoorStaff())) {
+    return NextResponse.json({ error: "Staff only" }, { status: 403 });
   }
 
   const body = await req.json().catch(() => null);

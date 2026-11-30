@@ -1,15 +1,46 @@
-/** Clerk publicMetadata.role === "admin" OR user id in ADMIN_USER_IDS */
-export function isAdminUser(user: {
+/** Clerk publicMetadata.role + optional env allowlists */
+
+export type AppRole = "admin" | "staff";
+
+type RoleUser = {
   id: string;
   publicMetadata?: Record<string, unknown> | null;
-} | null | undefined) {
-  if (!user) return false;
-  if (user.publicMetadata?.role === "admin") return true;
-  const allow = (process.env.NEXT_PUBLIC_ADMIN_USER_IDS || process.env.ADMIN_USER_IDS || "")
+} | null | undefined;
+
+function parseIds(raw: string | undefined) {
+  return (raw || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  return allow.includes(user.id);
+}
+
+function envAdminIds() {
+  return parseIds(process.env.NEXT_PUBLIC_ADMIN_USER_IDS || process.env.ADMIN_USER_IDS);
+}
+
+function envStaffIds() {
+  return parseIds(process.env.NEXT_PUBLIC_STAFF_USER_IDS || process.env.STAFF_USER_IDS);
+}
+
+/** Full cafe admin — CMS, content, events, door, approvals. */
+export function isAdminUser(user: RoleUser) {
+  return getAppRole(user) === "admin";
+}
+
+/** Door + ticket approvals (includes admins). */
+export function isStaffUser(user: RoleUser) {
+  const role = getAppRole(user);
+  return role === "admin" || role === "staff";
+}
+
+export function getAppRole(user: RoleUser): AppRole | null {
+  if (!user) return null;
+  const meta = user.publicMetadata?.role;
+  if (meta === "admin") return "admin";
+  if (meta === "staff") return "staff";
+  if (envAdminIds().includes(user.id)) return "admin";
+  if (envStaffIds().includes(user.id)) return "staff";
+  return null;
 }
 
 export function parseTicketCodeFromScan(raw: string) {

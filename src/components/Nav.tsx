@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { isAdminUser } from "@/lib/admin";
+import { getAppRole, isStaffUser } from "@/lib/admin";
 import { brand } from "@/lib/brand";
 
 function backFor(path: string): { href: string; label: string } | null {
@@ -20,7 +20,8 @@ function backFor(path: string): { href: string; label: string } | null {
 
 function AuthControls({ cinema }: { cinema?: boolean }) {
   const { user } = useUser();
-  const admin = isAdminUser(user);
+  const role = getAppRole(user);
+  const staff = isStaffUser(user);
 
   return (
     <>
@@ -39,7 +40,7 @@ function AuthControls({ cinema }: { cinema?: boolean }) {
         </SignInButton>
       </Show>
       <Show when="signed-in">
-        {admin ? (
+        {staff ? (
           <Link
             href="/admin"
             className={
@@ -48,7 +49,7 @@ function AuthControls({ cinema }: { cinema?: boolean }) {
                 : "rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide text-orange transition hover:text-ink"
             }
           >
-            Admin
+            {role === "staff" ? "Door" : "Admin"}
           </Link>
         ) : null}
         <UserButton
@@ -67,9 +68,9 @@ function AuthControls({ cinema }: { cinema?: boolean }) {
               href="/account"
               labelIcon={<span aria-hidden>■</span>}
             />
-            {admin ? (
+            {staff ? (
               <UserButton.Link
-                label="Admin scan"
+                label={role === "staff" ? "Door scan" : "Admin scan"}
                 href="/admin"
                 labelIcon={<span aria-hidden>■</span>}
               />

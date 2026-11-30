@@ -1,14 +1,14 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { isAdminUser } from "@/lib/admin";
+import { isStaffUser } from "@/lib/admin";
 import { checkInTicket, findTicketWithOrder, markPaymentDone } from "@/lib/tickets-db";
 import { orderLabel } from "@/lib/tickets";
 
-async function requireAdmin() {
+async function requireDoorStaff() {
   const { userId } = await auth();
   if (!userId) return false;
   const user = await currentUser();
-  return isAdminUser(
+  return isStaffUser(
     user
       ? { id: user.id, publicMetadata: user.publicMetadata as Record<string, unknown> }
       : { id: userId },
@@ -16,8 +16,8 @@ async function requireAdmin() {
 }
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin())) {
-    return NextResponse.json({ error: "Admin only" }, { status: 403 });
+  if (!(await requireDoorStaff())) {
+    return NextResponse.json({ error: "Staff only" }, { status: 403 });
   }
   const code = new URL(req.url).searchParams.get("code")?.trim();
   if (!code) return NextResponse.json({ error: "Missing code" }, { status: 400 });
@@ -44,8 +44,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!(await requireAdmin())) {
-    return NextResponse.json({ error: "Admin only" }, { status: 403 });
+  if (!(await requireDoorStaff())) {
+    return NextResponse.json({ error: "Staff only" }, { status: 403 });
   }
   const body = await req.json().catch(() => null);
   const code = String(body?.code || "").trim();
