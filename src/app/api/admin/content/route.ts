@@ -1,0 +1,52 @@
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+import { isAdminUser } from "@/lib/admin";
+import {
+  defaultSiteContent,
+  getSiteContent,
+  saveSiteContent,
+  type SiteContent,
+} from "@/lib/site-content";
+
+async function requireAdmin() {
+  const { userId } = await auth();
+  if (!userId) return null;
+  const user = await currentUser();
+  if (!user || !isAdminUser(user)) return null;
+  return user;
+}
+
+export async function GET() {
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "Admin only" }, { status: 403 });
+  const content = await getSiteContent();
+  return NextResponse.json({ content });
+}
+
+export async function PUT(req: Request) {
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "Admin only" }, { status: 403 });
+
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+  }
+
+  try {
+    const current = await getSiteContent();
+    const next: SiteContent = {
+      ...defaultSiteContent(),
+      ...current,
+      ...body,
+      gallery: Array.isArray(body.gallery) ? body.gallery : current.gallery,
+    };
+    const content = await saveSiteContent(next);
+    return NextResponse.json({ content });
+  } catch (e) {
+    console.error("[admin/content PUT]", e);
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Save failed" },
+      { status: 500 },
+    );
+  }
+}

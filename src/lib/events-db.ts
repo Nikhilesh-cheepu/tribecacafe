@@ -138,3 +138,47 @@ export async function updateEventFlyer(slug: string, flyerUrl: string) {
   await db.orm.public.Event.where({ id: row.id }).update({ flyerUrl });
   return getEventBySlug(slug);
 }
+
+export async function updateEvent(
+  slug: string,
+  patch: Partial<{
+    name: string;
+    dayLabel: string;
+    dateLabel: string;
+    blurb: string;
+    singlePrice: number;
+    couplePrice: number;
+    flyerUrl: string | null;
+    accent: string;
+    flyerGradient: string;
+    live: boolean;
+    sortOrder: number;
+  }>,
+) {
+  const row = await db.orm.public.Event.where({ slug }).first();
+  if (!row) throw new Error("Event not found");
+
+  const data: Record<string, unknown> = {};
+  if (patch.name !== undefined) data.name = patch.name.trim();
+  if (patch.dayLabel !== undefined) data.dayLabel = patch.dayLabel.trim();
+  if (patch.dateLabel !== undefined) data.dateLabel = patch.dateLabel.trim();
+  if (patch.blurb !== undefined) data.blurb = patch.blurb.trim();
+  if (patch.singlePrice !== undefined) data.singlePrice = Math.round(patch.singlePrice);
+  if (patch.couplePrice !== undefined) data.couplePrice = Math.round(patch.couplePrice);
+  if (patch.flyerUrl !== undefined) data.flyerUrl = patch.flyerUrl;
+  if (patch.accent !== undefined) data.accent = patch.accent;
+  if (patch.flyerGradient !== undefined) data.flyerGradient = patch.flyerGradient;
+  if (patch.live !== undefined) data.live = patch.live;
+  if (patch.sortOrder !== undefined) data.sortOrder = patch.sortOrder;
+
+  if (Object.keys(data).length === 0) return getEventBySlug(slug);
+  await db.orm.public.Event.where({ id: row.id }).update(data);
+  return getEventBySlug(slug);
+}
+
+export async function deleteEvent(slug: string) {
+  const row = await db.orm.public.Event.where({ slug }).first();
+  if (!row) throw new Error("Event not found");
+  await db.orm.public.Event.where({ id: row.id }).delete();
+  return { ok: true as const, slug };
+}

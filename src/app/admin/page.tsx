@@ -6,7 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { AdminCreateEvent } from "@/components/AdminCreateEvent";
+import { AdminContent } from "@/components/AdminContent";
+import { AdminTickets } from "@/components/AdminTickets";
 import { Nav } from "@/components/Nav";
 import { QrScanner } from "@/components/QrScanner";
 import { isAdminUser, parseTicketCodeFromScan } from "@/lib/admin";
@@ -22,7 +23,7 @@ type TicketInfo = {
   paymentPending?: boolean;
 };
 
-type AdminTab = "door" | "events";
+type AdminTab = "door" | "tickets" | "content";
 
 function AdminInner() {
   const { user, isLoaded } = useUser();
@@ -177,8 +178,9 @@ function AdminInner() {
         <div className="mt-6 flex rounded-full border border-line bg-bg-2 p-0.5">
           {(
             [
-              { id: "door" as const, label: "Door scan" },
-              { id: "events" as const, label: "Create tickets" },
+              { id: "door" as const, label: "Door" },
+              { id: "tickets" as const, label: "Tickets" },
+              { id: "content" as const, label: "Content" },
             ] as const
           ).map((t) => (
             <button
@@ -194,7 +196,8 @@ function AdminInner() {
           ))}
         </div>
 
-        {tab === "events" ? <AdminCreateEvent /> : null}
+        {tab === "tickets" ? <AdminTickets /> : null}
+        {tab === "content" ? <AdminContent /> : null}
 
         {tab === "door" ? (
           <>
