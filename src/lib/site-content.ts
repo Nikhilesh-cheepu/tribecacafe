@@ -57,7 +57,7 @@ export async function getSiteContent(): Promise<SiteContent> {
     const hit = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
     if (!hit?.url) return defaultSiteContent();
     // Same blob URL is overwritten on save — bust Next/CDN caches with uploadedAt.
-    const bust = encodeURIComponent(hit.uploadedAt || hit.url);
+    const bust = encodeURIComponent(String(hit.uploadedAt || Date.now()));
     const res = await fetch(`${hit.url}${hit.url.includes("?") ? "&" : "?"}v=${bust}`, {
       cache: "no-store",
     });

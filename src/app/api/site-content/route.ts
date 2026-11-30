@@ -1,9 +1,9 @@
+import { connection } from "next/server";
 import { NextResponse } from "next/server";
 import { getSiteContent } from "@/lib/site-content";
 
-export const dynamic = "force-dynamic";
-
 export async function GET() {
+  await connection();
   const content = await getSiteContent();
   return NextResponse.json(
     { content },
