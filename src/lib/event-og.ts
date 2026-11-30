@@ -42,14 +42,15 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
 
   if (id === "weekend") {
     const resolved = await resolveEventFlyer("weekend");
-    const title = "Both nights · Tribeca Cafe";
+    const pageTitle = "Both nights";
+    const ogTitle = "Both nights · Tribeca Cafe";
     const description = "Book both nights at Tribeca Cafe, Kompally.";
-    const images = flyerOgImages(resolved?.flyerUrl, title);
+    const images = flyerOgImages(resolved?.flyerUrl, ogTitle);
     return {
-      title,
+      title: pageTitle,
       description,
       openGraph: {
-        title,
+        title: ogTitle,
         description,
         url: `${SITE}/tickets?event=weekend`,
         siteName: "Tribeca Cafe",
@@ -58,7 +59,7 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
       },
       twitter: {
         card: images ? "summary_large_image" : "summary",
-        title,
+        title: ogTitle,
         description,
         images: resolved?.flyerUrl ? [resolved.flyerUrl] : undefined,
       },
@@ -68,12 +69,13 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
   const event = await getEventBySlug(id);
   if (!event) {
     return {
-      title: "Tickets · Tribeca Cafe",
+      title: "Tickets",
       description: "Book nights at Tribeca Cafe, Kompally.",
     };
   }
 
-  const title = `${event.name} · Tribeca Cafe`;
+  const pageTitle = event.name;
+  const ogTitle = `${event.name} · Tribeca Cafe`;
   const description =
     event.blurb ||
     `${event.name} · ${event.day} ${event.date} at Tribeca Cafe, Kompally. Book tickets online.`;
@@ -81,11 +83,11 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
   const images = flyerOgImages(event.flyerUrl, event.name);
 
   return {
-    title,
+    title: pageTitle,
     description,
     alternates: { canonical: url },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url,
       siteName: "Tribeca Cafe",
@@ -94,7 +96,7 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
     },
     twitter: {
       card: images ? "summary_large_image" : "summary",
-      title,
+      title: ogTitle,
       description,
       images: event.flyerUrl ? [event.flyerUrl] : undefined,
     },
@@ -118,16 +120,17 @@ export async function ticketCodeShareMetadata(input: {
   const name = resolved?.name || input.eventLabel;
   const flyerUrl = resolved?.flyerUrl ?? null;
 
-  const title = `${name} · Ticket`;
+  const pageTitle = `${name} ticket`;
+  const ogTitle = `${name} · Ticket · Tribeca Cafe`;
   const description = `Entry ticket · ${input.code} · Tribeca Cafe, Kompally`;
   const url = `${SITE}/ticket/${encodeURIComponent(input.code)}`;
   const images = flyerOgImages(flyerUrl, name);
 
   return {
-    title,
+    title: pageTitle,
     description,
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url,
       siteName: "Tribeca Cafe",
@@ -136,7 +139,7 @@ export async function ticketCodeShareMetadata(input: {
     },
     twitter: {
       card: images ? "summary_large_image" : "summary",
-      title,
+      title: ogTitle,
       description,
       images: flyerUrl ? [flyerUrl] : undefined,
     },
