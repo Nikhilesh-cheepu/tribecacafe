@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getEventBySlug, listLiveEvents } from "@/lib/events-db";
 
-export const runtime = "nodejs";
-
 /**
  * Same-origin OG image for ticket shares.
  * WhatsApp / iMessage often fail or cache poorly on blob CDN URLs — this
