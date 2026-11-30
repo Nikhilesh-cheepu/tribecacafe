@@ -60,6 +60,8 @@ export function HomeShowtimes() {
                 <img
                   src={event.flyerUrl}
                   alt={event.name}
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                 />
               ) : (

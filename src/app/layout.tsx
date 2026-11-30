@@ -9,6 +9,8 @@ const cinema = Bebas_Neue({
   variable: "--font-cinema",
   subsets: ["latin"],
   weight: "400",
+  display: "swap",
+  preload: true,
 });
 
 const display = Instrument_Serif({
@@ -16,12 +18,16 @@ const display = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
+  display: "swap",
+  preload: true,
 });
 
 const body = Nunito({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
+  display: "swap",
+  preload: true,
 });
 
 export const metadata: Metadata = {

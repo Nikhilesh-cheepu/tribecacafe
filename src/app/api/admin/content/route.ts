@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
 import {
+  clearSiteContentCache,
   defaultSiteContent,
   getSiteContent,
   saveSiteContent,
@@ -41,9 +42,9 @@ export async function PUT(req: Request) {
       ...body,
       gallery: Array.isArray(body.gallery) ? body.gallery : current.gallery,
     };
+    clearSiteContentCache();
     const content = await saveSiteContent(next);
     revalidatePath("/");
-    revalidatePath("/api/site-content");
     return NextResponse.json({ content });
   } catch (e) {
     console.error("[admin/content PUT]", e);

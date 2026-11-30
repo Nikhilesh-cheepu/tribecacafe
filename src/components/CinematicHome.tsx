@@ -1,17 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { brand } from "@/lib/brand";
 import { GoogleMapsIcon, InstagramIcon } from "./BrandIcons";
-import { GalleryMarquee } from "./GalleryMarquee";
-import { HomeShowtimes } from "./HomeShowtimes";
 import {
   brandWhatsappParty,
   defaultSiteContent,
   type SiteContent,
 } from "@/lib/site-content";
+
+const HomeShowtimes = dynamic(
+  () => import("./HomeShowtimes").then((m) => m.HomeShowtimes),
+  {
+    ssr: false,
+    loading: () => <div className="h-64 bg-black" aria-hidden />,
+  },
+);
+
+const GalleryMarquee = dynamic(
+  () => import("./GalleryMarquee").then((m) => m.GalleryMarquee),
+  {
+    ssr: false,
+    loading: () => <div className="h-48 bg-black" aria-hidden />,
+  },
+);
 
 export function CinematicHome({ initialContent }: { initialContent?: SiteContent }) {
   const [content, setContent] = useState<SiteContent>(
@@ -19,6 +34,7 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
   );
   const [coverReady, setCoverReady] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
@@ -30,28 +46,36 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
     (content.coverType === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(coverUrl));
 
   useEffect(() => {
-    if (initialContent) return;
     let cancelled = false;
+    const ac = new AbortController();
     void (async () => {
       try {
-        const res = await fetch("/api/site-content", { cache: "no-store" });
+        const res = await fetch("/api/site-content", {
+          cache: "no-store",
+          signal: ac.signal,
+        });
         const data = await res.json();
-        if (!cancelled && data.content) setContent(data.content);
+        if (!cancelled && data.content) setContent(data.content as SiteContent);
       } catch {
-        /* defaults */
+        /* keep defaults / SSR seed */
       }
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
-  }, [initialContent]);
+  }, []);
 
   useEffect(() => {
     setCoverReady(false);
   }, [coverUrl]);
 
-  const waParty = brandWhatsappParty();
+  useEffect(() => {
+    if (!coverIsVideo || !videoRef.current || !coverReady) return;
+    void videoRef.current.play().catch(() => {});
+  }, [coverIsVideo, coverReady, coverUrl]);
 
+  const waParty = brandWhatsappParty();
   const titleParts = content.heroTitle.split(/tribeca/i);
   const hasTribeca = /tribeca/i.test(content.heroTitle);
 
@@ -65,14 +89,14 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
           {coverIsVideo ? (
             <video
               key={coverUrl}
-              className={`h-full w-full scale-105 object-cover transition-opacity duration-300 ${
+              ref={videoRef}
+              className={`h-full w-full scale-105 object-cover transition-opacity duration-200 ${
                 coverReady ? "opacity-100" : "opacity-0"
               }`}
-              autoPlay
               muted
               loop
               playsInline
-              preload="auto"
+              preload="metadata"
               onLoadedData={() => setCoverReady(true)}
               onCanPlay={() => setCoverReady(true)}
               aria-hidden
@@ -85,7 +109,9 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
               key={coverUrl}
               src={coverUrl}
               alt=""
-              className={`h-full w-full scale-105 object-cover transition-opacity duration-300 ${
+              fetchPriority="high"
+              decoding="async"
+              className={`h-full w-full scale-105 object-cover transition-opacity duration-200 ${
                 coverReady ? "opacity-100" : "opacity-0"
               }`}
               onLoad={() => setCoverReady(true)}
@@ -96,12 +122,7 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
         </motion.div>
 
         <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-24 pb-12 text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="text-[clamp(2.1rem,7.5vw,3.6rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-white"
-          >
+          <h1 className="text-[clamp(2.1rem,7.5vw,3.6rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-white">
             {hasTribeca ? (
               <>
                 {titleParts[0]}
@@ -111,16 +132,9 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
             ) : (
               content.heroTitle
             )}
-          </motion.h1>
+          </h1>
           {content.heroSubtitle ? (
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12, duration: 0.4 }}
-              className="mt-2 text-sm font-semibold text-white/55"
-            >
-              {content.heroSubtitle}
-            </motion.p>
+            <p className="mt-2 text-sm font-semibold text-white/55">{content.heroSubtitle}</p>
           ) : null}
         </div>
       </section>

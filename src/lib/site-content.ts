@@ -33,6 +33,7 @@ export type SiteContent = {
 };
 
 const BLOB_PATH = "site/content.json";
+const MEMORY_TTL_MS = 20_000;
 
 /** Text-only defaults — no local /media stock so home never flashes old assets. */
 export const defaultSiteContent = (): SiteContent => ({
@@ -50,27 +51,54 @@ export const defaultSiteContent = (): SiteContent => ({
   updatedAt: new Date(0).toISOString(),
 });
 
+let cachedBlobUrl: string | null = process.env.SITE_CONTENT_BLOB_URL?.trim() || null;
+let memory:
+  | {
+      at: number;
+      data: SiteContent;
+    }
+  | null = null;
+
+export function clearSiteContentCache() {
+  memory = null;
+}
+
+async function resolveBlobUrl(): Promise<string | null> {
+  if (cachedBlobUrl) return cachedBlobUrl;
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  const { blobs } = await list({ prefix: BLOB_PATH, limit: 5 });
+  const hit = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
+  if (!hit?.url) return null;
+  cachedBlobUrl = hit.url;
+  return cachedBlobUrl;
+}
+
+function normalize(data: Partial<SiteContent>): SiteContent {
+  const gallery = Array.isArray(data.gallery) ? data.gallery : [];
+  return {
+    ...defaultSiteContent(),
+    ...data,
+    gallery,
+    coverUrl: typeof data.coverUrl === "string" ? data.coverUrl : "",
+    coverType: data.coverType === "video" || data.coverType === "image" ? data.coverType : "image",
+  };
+}
+
 export async function getSiteContent(): Promise<SiteContent> {
   try {
-    if (!process.env.BLOB_READ_WRITE_TOKEN) return defaultSiteContent();
-    const { blobs } = await list({ prefix: BLOB_PATH, limit: 5 });
-    const hit = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
-    if (!hit?.url) return defaultSiteContent();
-    // Same blob URL is overwritten on save — bust Next/CDN caches with uploadedAt.
-    const bust = encodeURIComponent(String(hit.uploadedAt || Date.now()));
-    const res = await fetch(`${hit.url}${hit.url.includes("?") ? "&" : "?"}v=${bust}`, {
-      cache: "no-store",
-    });
+    if (memory && Date.now() - memory.at < MEMORY_TTL_MS) {
+      return memory.data;
+    }
+    if (!process.env.BLOB_READ_WRITE_TOKEN && !cachedBlobUrl) {
+      return defaultSiteContent();
+    }
+    const url = await resolveBlobUrl();
+    if (!url) return defaultSiteContent();
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) return defaultSiteContent();
-    const data = (await res.json()) as Partial<SiteContent>;
-    const gallery = Array.isArray(data.gallery) ? data.gallery : [];
-    return {
-      ...defaultSiteContent(),
-      ...data,
-      gallery,
-      coverUrl: typeof data.coverUrl === "string" ? data.coverUrl : "",
-      coverType: data.coverType === "video" || data.coverType === "image" ? data.coverType : "image",
-    };
+    const data = normalize((await res.json()) as Partial<SiteContent>);
+    memory = { at: Date.now(), data };
+    return data;
   } catch (e) {
     console.error("[site-content] get", e);
     return defaultSiteContent();
@@ -84,12 +112,14 @@ export async function saveSiteContent(next: SiteContent): Promise<SiteContent> {
     gallery: Array.isArray(next.gallery) ? next.gallery : [],
     updatedAt: new Date().toISOString(),
   };
-  await put(BLOB_PATH, JSON.stringify(payload, null, 2), {
+  const blob = await put(BLOB_PATH, JSON.stringify(payload, null, 2), {
     access: "public",
     contentType: "application/json",
     addRandomSuffix: false,
     allowOverwrite: true,
   });
+  cachedBlobUrl = blob.url;
+  memory = { at: Date.now(), data: payload };
   return payload;
 }
 
