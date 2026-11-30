@@ -5,13 +5,13 @@ import { Nav } from "@/components/Nav";
 import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "Visit Tribeca Cafe · Hours, Breakfast, Parties · Kompally",
+  title: "Visit Tribeca Cafe Kompally · Hours, Address & Parties",
   description:
-    "Tribeca Cafe, Kompally — open daily 8 AM to 11:30 PM. Breakfast 8–11 AM. Student ID 10% off. Parties & banquet / private party tables. Book tickets and find us on Maps.",
+    "Visit Tribeca Cafe Kompally, Hyderabad — address, hours 8 AM–11:30 PM, breakfast 8–11 AM, student 10% off, parties & banquet tables. Google profile, WhatsApp & tickets.",
   openGraph: {
-    title: "Visit Tribeca Cafe · Kompally",
+    title: "Visit Tribeca Cafe Kompally",
     description:
-      "Cafe hours, breakfast, student discount, weekend live music, parties and banquet seating in Kompally, Hyderabad.",
+      "Hours, address, breakfast, student discount, live music, parties and banquet seating in Kompally, Hyderabad.",
     url: "https://cafetribeca.in/visit",
     type: "website",
   },
@@ -128,12 +128,20 @@ export default function VisitPage() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a
-              href={brand.mapsUrl}
+              href={brand.googleProfileUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex rounded-full border border-blue px-4 py-2 text-xs font-extrabold text-blue"
             >
-              Open in Google Maps
+              Google profile
+            </a>
+            <a
+              href={brand.mapsDirectionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex rounded-full border border-line px-4 py-2 text-xs font-extrabold text-ink"
+            >
+              Get directions
             </a>
             <a
               href={brand.phoneTel}

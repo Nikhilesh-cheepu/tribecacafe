@@ -260,7 +260,7 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
 
           <a
             id="maps"
-            href={brand.mapsUrl}
+            href={brand.googleProfileUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-2xl border border-blue/25 bg-blue/10 px-4 py-3.5 transition hover:border-blue/50"
@@ -270,7 +270,7 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
             </span>
             <span className="min-w-0 text-left">
               <span className="block text-[10px] font-extrabold tracking-[0.16em] text-blue uppercase">
-                Google Maps
+                Google profile
               </span>
               <span className="mt-0.5 block truncate text-sm font-extrabold text-white">
                 {brand.shortPlace}

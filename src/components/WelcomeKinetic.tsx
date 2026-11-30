@@ -144,7 +144,7 @@ export function WelcomeKinetic() {
             </span>
           </a>
           <a
-            href={brand.mapsUrl}
+            href={brand.googleProfileUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-full border border-line bg-bg-2/70 px-4 py-2.5 transition hover:border-blue"
@@ -153,7 +153,7 @@ export function WelcomeKinetic() {
               <GoogleMapsIcon className="h-4 w-4" />
             </span>
             <span>
-              <span className="block text-sm font-extrabold text-ink">Google Maps</span>
+              <span className="block text-sm font-extrabold text-ink">Google profile</span>
               <span className="block text-[11px] font-semibold text-muted">Kompally</span>
             </span>
           </a>

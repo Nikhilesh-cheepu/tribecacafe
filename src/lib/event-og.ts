@@ -35,8 +35,10 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
   const id = eventId?.trim() || "";
   if (!id) {
     return {
-      title: "Tickets · Tribeca Cafe",
-      description: "Book nights at Tribeca Cafe — Folk Night, Sundowner, and more.",
+      title: "Tickets · Tribeca Cafe Kompally",
+      description:
+        "Book Tribeca Cafe Kompally event tickets — Folk Night, Sundowner, and live music nights. Pay online or at the venue.",
+      alternates: { canonical: `${SITE}/tickets` },
     };
   }
 

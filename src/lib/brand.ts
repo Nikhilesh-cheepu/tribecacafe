@@ -31,7 +31,18 @@ export const brand = {
   supportWhatsappUrl: "https://wa.me/917013884485",
   instagramUrl: "https://www.instagram.com/cafe_tribeca_kompally",
   instagramHandle: "@cafe_tribeca_kompally",
+  /** Google Business Profile share link (reviews / profile — not Maps directions). */
+  googleProfileUrl: "https://share.google/ELmDxDhFYILdHPpkD",
+  /** @deprecated use googleProfileUrl — kept so older imports keep working */
   mapsUrl: "https://share.google/ELmDxDhFYILdHPpkD",
+  /** Google Maps directions / place search from address */
+  mapsDirectionsUrl:
+    "https://www.google.com/maps/search/?api=1&query=Tribeca+Cafe+1st+Floor+Ruby+Block+Medchal+Road+Sri+Ganesh+Nagar+Kompally+Hyderabad+500100",
+  zomatoUrl: "https://www.zomato.com/hyderabad/tribeca-cafe-kompally",
+  swiggyUrl:
+    "https://www.swiggy.com/restaurants/hyderabad/kompally/tribeca-cafe-1393947/dineout",
+  /** Approximate pin for Kompally Ruby Block / Medchal Road */
+  geo: { lat: 17.5445, lng: 78.4899 },
   /** Open every day */
   hours: {
     open: "8:00 AM",

@@ -33,9 +33,13 @@ function FooterInner() {
           />
           <div>
             <p className="text-sm font-extrabold text-white">{brand.name}</p>
+            <p className="text-[11px] font-semibold text-white/40">{brand.shortPlace}</p>
+            <p className="mt-1 max-w-xs text-[10px] font-semibold leading-relaxed text-white/30">
+              {brand.address}
+            </p>
             <a
               href={brand.phoneTel}
-              className="text-xs font-semibold text-white/45 transition hover:text-cinema-yellow"
+              className="mt-1 block text-xs font-semibold text-white/45 transition hover:text-cinema-yellow"
             >
               Call · {brand.phoneDisplay}
             </a>
@@ -48,6 +52,14 @@ function FooterInner() {
                 {brand.supportPhoneDisplay}
               </a>
             </p>
+            <a
+              href={brand.googleProfileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block text-[10px] font-bold tracking-wide text-blue uppercase transition hover:text-white"
+            >
+              Google profile →
+            </a>
           </div>
         </div>
 

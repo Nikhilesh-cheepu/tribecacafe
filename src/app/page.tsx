@@ -6,9 +6,10 @@ import { Nav } from "@/components/Nav";
 import { getSiteContent } from "@/lib/site-content";
 
 export const metadata: Metadata = {
-  title: "Tribeca Cafe · Kompally | Open 8 AM–11:30 PM",
+  title: "Tribeca Cafe Kompally | Cafe in Hyderabad · Open 8 AM–11:30 PM",
   description:
-    "Cafe in Kompally — open daily 8 AM–11:30 PM. Breakfast 8–11 AM, student 10% off, parties & banquet tables. Book event tickets online.",
+    "Tribeca Cafe in Kompally, Hyderabad — open daily 8 AM–11:30 PM. Breakfast 8–11 AM, student 10% off, weekend live music, parties & banquet tables. Book event tickets online at cafetribeca.in.",
+  alternates: { canonical: "https://cafetribeca.in" },
 };
 
 async function HomeBody() {
