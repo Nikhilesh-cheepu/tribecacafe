@@ -10,11 +10,13 @@ export function AdminTickets() {
   const [dayLabel, setDayLabel] = useState("");
   const [dateLabel, setDateLabel] = useState("");
   const [blurb, setBlurb] = useState("");
+  const [details, setDetails] = useState("");
   const [singlePrice, setSinglePrice] = useState("299");
   const [couplePrice, setCouplePrice] = useState("499");
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
 
   async function refresh() {
@@ -27,10 +29,65 @@ export function AdminTickets() {
     void refresh();
   }, []);
 
+  async function fileToBase64(f: File) {
+    const buf = await f.arrayBuffer();
+    let binary = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
+    return btoa(binary);
+  }
+
+  async function generateAi(opts?: { silent?: boolean }) {
+    if (!name || !dayLabel || !dateLabel) {
+      if (!opts?.silent) setMsg("Add name, day, and date first");
+      return null;
+    }
+    setAiLoading(true);
+    if (!opts?.silent) setMsg(null);
+    try {
+      let imageBase64: string | undefined;
+      let mimeType: string | undefined;
+      if (file) {
+        imageBase64 = await fileToBase64(file);
+        mimeType = file.type || "image/jpeg";
+      }
+      const res = await fetch("/api/admin/events/ai-copy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, dayLabel, dateLabel, imageBase64, mimeType }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "AI failed");
+      setBlurb(data.blurb || "");
+      setDetails(data.details || "");
+      if (!opts?.silent) {
+        setMsg(
+          data.geminiConfigured
+            ? "Gemini wrote the details"
+            : "Draft copy ready (add GEMINI_API_KEY for real AI)",
+        );
+      }
+      return data.blurbPacked as string;
+    } catch (e) {
+      if (!opts?.silent) setMsg(e instanceof Error ? e.message : "AI failed");
+      return null;
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   async function onCreate() {
     setLoading(true);
     setMsg(null);
     try {
+      let packed = blurb;
+      if (details.trim()) {
+        packed = `${blurb.trim()}\n---\n${details.trim()}`;
+      } else if (!blurb.trim()) {
+        const aiPacked = await generateAi({ silent: true });
+        if (aiPacked) packed = aiPacked;
+      }
+
       const res = await fetch("/api/admin/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -39,7 +96,7 @@ export function AdminTickets() {
           slug: slug || name,
           dayLabel,
           dateLabel,
-          blurb,
+          blurb: packed,
           singlePrice: Number(singlePrice),
           couplePrice: Number(couplePrice),
         }),
@@ -63,6 +120,7 @@ export function AdminTickets() {
       setDayLabel("");
       setDateLabel("");
       setBlurb("");
+      setDetails("");
       setFile(null);
       await refresh();
     } catch (e) {
@@ -193,14 +251,33 @@ export function AdminTickets() {
           </label>
         </div>
         <label className="block">
-          <span className="text-[10px] font-bold text-muted uppercase">Blurb</span>
+          <span className="text-[10px] font-bold text-muted uppercase">Card blurb</span>
           <textarea
             value={blurb}
             onChange={(e) => setBlurb(e.target.value)}
             rows={2}
             className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
+            placeholder="Short line on the flyer"
           />
         </label>
+        <label className="block">
+          <span className="text-[10px] font-bold text-muted uppercase">Event details</span>
+          <textarea
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            rows={3}
+            className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
+            placeholder="Shown under the ticket card on mobile"
+          />
+        </label>
+        <button
+          type="button"
+          disabled={aiLoading || !name || !dayLabel || !dateLabel}
+          onClick={() => void generateAi()}
+          className="w-full rounded-full border border-blue/40 bg-blue/15 px-4 py-2.5 text-xs font-extrabold text-blue disabled:opacity-40"
+        >
+          {aiLoading ? "Gemini writing…" : "Write details with Gemini"}
+        </button>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className="text-[10px] font-bold text-muted uppercase">Single ₹</span>

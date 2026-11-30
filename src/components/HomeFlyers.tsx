@@ -76,7 +76,7 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
               else if (info.offset.x > SWIPE || info.velocity.x > 500) go(-1);
               else void animate(x, 0, { type: "spring", stiffness: 420, damping: 32 });
             }}
-            className={`relative mx-auto aspect-[4/5] w-[88%] max-h-[48svh] cursor-grab overflow-hidden border border-line active:cursor-grabbing ${
+            className={`relative mx-auto aspect-[4/5] w-[min(88%,22rem)] cursor-grab overflow-hidden border border-line active:cursor-grabbing ${
               embedded ? "rounded-none shadow-none" : "rounded-2xl shadow-[var(--shadow)]"
             }`}
           >

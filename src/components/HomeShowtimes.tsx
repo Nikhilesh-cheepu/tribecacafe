@@ -54,7 +54,7 @@ export function HomeShowtimes() {
             href="/tickets"
             className="group w-[42vw] max-w-[200px] shrink-0 sm:w-[180px] md:max-w-[220px]"
           >
-            <div className="relative aspect-[2/3] overflow-hidden rounded-[1.25rem] border border-white/10 bg-bg-2 shadow-[0_18px_40px_-24px_rgba(236,64,122,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:border-pink/50">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] border border-white/10 bg-bg-2 shadow-[0_18px_40px_-24px_rgba(236,64,122,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:border-pink/50">
               {event.flyerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -93,7 +93,7 @@ export function HomeShowtimes() {
 
         <Link
           href="/tickets"
-          className="flex w-[42vw] max-w-[200px] shrink-0 flex-col items-center justify-center gap-2 rounded-[1.25rem] border border-dashed border-white/20 bg-white/[0.03] sm:w-[180px] md:max-w-[220px] aspect-[2/3] transition hover:border-green hover:bg-green/10"
+          className="flex aspect-[4/5] w-[42vw] max-w-[200px] shrink-0 flex-col items-center justify-center gap-2 rounded-[1.25rem] border border-dashed border-white/20 bg-white/[0.03] sm:w-[180px] md:max-w-[220px] transition hover:border-green hover:bg-green/10"
         >
           <span className="text-2xl text-green">+</span>
           <span className="text-xs font-extrabold text-white/70">All tickets</span>
