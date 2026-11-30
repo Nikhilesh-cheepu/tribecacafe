@@ -139,8 +139,8 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
               onLoad={() => setCoverReady(true)}
             />
           ) : null}
-          <div className="absolute inset-0 bg-black/50" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black" />
+          <div className="absolute inset-0 bg-black/35" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/80" />
         </motion.div>
 
         {coverIsVideo ? (

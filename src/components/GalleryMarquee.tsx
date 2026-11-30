@@ -30,7 +30,7 @@ function GalleryVideo({ url, title }: { url: string; title: string }) {
   return (
     <video
       ref={ref}
-      className="absolute inset-0 h-full w-full bg-black object-contain"
+      className="absolute inset-0 h-full w-full object-cover"
       muted
       playsInline
       loop
@@ -87,7 +87,7 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                       alt={shot.title}
                       loading="lazy"
                       decoding="async"
-                      className="absolute inset-0 h-full w-full bg-black object-contain"
+                      className="absolute inset-0 h-full w-full object-cover"
                     />
                   ) : (
                     <Image
@@ -96,7 +96,7 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                       fill
                       sizes="240px"
                       loading="lazy"
-                      className="bg-black object-contain"
+                      className="object-cover"
                     />
                   )}
                   <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">
