@@ -4,17 +4,35 @@ import { parseCart, parseTicketOption } from "@/lib/tickets";
 
 const SITE = "https://cafetribeca.in";
 
-/** OG/Twitter image for an event flyer (absolute URL). */
-export function flyerOgImages(flyerUrl: string | null | undefined, alt: string) {
-  if (!flyerUrl?.trim()) return undefined;
+/** Same-origin OG image URL (proxied flyer — reliable for WhatsApp). */
+export function eventOgImageUrl(eventId: string, version?: string | null) {
+  const v = version ? `?v=${encodeURIComponent(version)}` : "";
+  return `${SITE}/api/og/event/${encodeURIComponent(eventId)}${v}`;
+}
+
+/** OG/Twitter image for an event flyer. */
+export function flyerOgImages(
+  eventId: string,
+  alt: string,
+  version?: string | null,
+) {
+  const url = eventOgImageUrl(eventId, version);
   return [
     {
-      url: flyerUrl,
+      url,
       alt,
       width: 1080,
       height: 1350,
+      type: "image/png",
     },
   ];
+}
+
+function versionFromUrl(flyerUrl: string | null | undefined) {
+  if (!flyerUrl) return null;
+  // Bust WhatsApp cache when the flyer file changes (blob path has timestamp).
+  const m = flyerUrl.match(/\/(\d{10,})-/);
+  return m?.[1] || flyerUrl.slice(-24);
 }
 
 async function resolveEventFlyer(eventId: string) {
@@ -22,12 +40,23 @@ async function resolveEventFlyer(eventId: string) {
     const live = await listLiveEvents();
     const hit = live.find((e) => e.flyerUrl) || live[0] || null;
     return hit
-      ? { name: eventId === "weekend" ? "Both nights" : hit.name, flyerUrl: hit.flyerUrl }
+      ? {
+          name: eventId === "weekend" ? "Both nights" : hit.name,
+          flyerUrl: hit.flyerUrl,
+          id: eventId === "weekend" ? "weekend" : hit.id,
+        }
       : null;
   }
   const event = await getEventBySlug(eventId);
   if (!event) return null;
-  return { name: event.name, flyerUrl: event.flyerUrl, blurb: event.blurb, day: event.day, date: event.date, id: event.id };
+  return {
+    name: event.name,
+    flyerUrl: event.flyerUrl,
+    blurb: event.blurb,
+    day: event.day,
+    date: event.date,
+    id: event.id,
+  };
 }
 
 /** Metadata for `/tickets?event=…` share links. */
@@ -44,11 +73,12 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
 
   if (id === "weekend") {
     const live = await listLiveEvents();
-    const withFlyers = live.filter((e) => e.flyerUrl);
-    const images = withFlyers.flatMap((e) => flyerOgImages(e.flyerUrl, e.name) || []);
+    const first = live.find((e) => e.flyerUrl) || live[0];
     const pageTitle = "Both nights";
     const ogTitle = "Both nights · Tribeca Cafe";
     const description = "Book both nights at Tribeca Cafe, Kompally.";
+    const images = flyerOgImages("weekend", ogTitle, versionFromUrl(first?.flyerUrl));
+    const ogUrl = eventOgImageUrl("weekend", versionFromUrl(first?.flyerUrl));
     return {
       title: pageTitle,
       description,
@@ -58,13 +88,13 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
         url: `${SITE}/tickets?event=weekend`,
         siteName: "Tribeca Cafe",
         type: "website",
-        images: images.length ? images : undefined,
+        images,
       },
       twitter: {
-        card: images.length ? "summary_large_image" : "summary",
+        card: "summary_large_image",
         title: ogTitle,
         description,
-        images: withFlyers[0]?.flyerUrl ? [withFlyers[0].flyerUrl] : undefined,
+        images: [ogUrl],
       },
     };
   }
@@ -83,7 +113,9 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
     event.blurb ||
     `${event.name} · ${event.day} ${event.date} at Tribeca Cafe, Kompally. Book tickets online.`;
   const url = `${SITE}/tickets?event=${encodeURIComponent(event.id)}`;
-  const images = flyerOgImages(event.flyerUrl, event.name);
+  const ver = versionFromUrl(event.flyerUrl);
+  const images = event.flyerUrl ? flyerOgImages(event.id, event.name, ver) : undefined;
+  const ogUrl = event.flyerUrl ? eventOgImageUrl(event.id, ver) : undefined;
 
   return {
     title: pageTitle,
@@ -101,7 +133,7 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
       card: images ? "summary_large_image" : "summary",
       title: ogTitle,
       description,
-      images: event.flyerUrl ? [event.flyerUrl] : undefined,
+      images: ogUrl ? [ogUrl] : undefined,
     },
   };
 }
@@ -121,13 +153,16 @@ export async function ticketCodeShareMetadata(input: {
   const eventId = eventIdFromTicketKey(input.eventKey);
   const resolved = await resolveEventFlyer(eventId);
   const name = resolved?.name || input.eventLabel;
+  const slug = resolved?.id || eventId;
   const flyerUrl = resolved?.flyerUrl ?? null;
+  const ver = versionFromUrl(flyerUrl);
 
   const pageTitle = `${name} ticket`;
   const ogTitle = `${name} · Ticket · Tribeca Cafe`;
   const description = `Entry ticket · ${input.code} · Tribeca Cafe, Kompally`;
   const url = `${SITE}/ticket/${encodeURIComponent(input.code)}`;
-  const images = flyerOgImages(flyerUrl, name);
+  const images = flyerUrl ? flyerOgImages(slug, name, ver) : undefined;
+  const ogUrl = flyerUrl ? eventOgImageUrl(slug, ver) : undefined;
 
   return {
     title: pageTitle,
@@ -144,7 +179,7 @@ export async function ticketCodeShareMetadata(input: {
       card: images ? "summary_large_image" : "summary",
       title: ogTitle,
       description,
-      images: flyerUrl ? [flyerUrl] : undefined,
+      images: ogUrl ? [ogUrl] : undefined,
     },
   };
 }
