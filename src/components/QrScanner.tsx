@@ -76,23 +76,21 @@ export function QrScanner({ onScan, active = true, resetKey = 0 }: Props) {
   }, [active]);
 
   return (
-    <div className="overflow-hidden rounded-[1.25rem] border border-line bg-bg-2">
+    <div className="overflow-hidden rounded-2xl border border-line bg-bg-2">
       <div
         id="tribeca-qr-reader"
-        className={`min-h-[240px] w-full overflow-hidden ${active ? "" : "opacity-40"}`}
+        className={`min-h-[min(58svh,420px)] w-full overflow-hidden ${active ? "" : "opacity-40"}`}
       />
       {active && running ? (
-        <p className="px-3 py-2 text-center text-xs font-semibold text-green">
-          Scanner on · point at ticket QR
+        <p className="px-3 py-1.5 text-center text-[11px] font-semibold text-green">
+          Point at QR
         </p>
       ) : null}
       {!active ? (
-        <p className="px-3 py-2 text-center text-xs font-semibold text-muted">
-          Scanner paused · finish check-in or reject
-        </p>
+        <p className="px-3 py-1.5 text-center text-[11px] font-semibold text-muted">Paused</p>
       ) : null}
       {error ? (
-        <p className="px-3 py-2 text-center text-xs font-semibold text-orange">{error}</p>
+        <p className="px-3 py-1.5 text-center text-[11px] font-semibold text-orange">{error}</p>
       ) : null}
     </div>
   );
