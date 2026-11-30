@@ -38,9 +38,14 @@ function SuccessBody() {
           setStatus("paid");
           setMessage(
             data.eventLabel === "Meal donation"
-              ? "Donation received. It’s saved in My tickets → Donations."
-              : "Payment received. Your QR is in My tickets.",
+              ? "Donation received. Opening My tickets…"
+              : "Payment received. Opening your QR…",
           );
+          if (data.eventLabel !== "Meal donation") {
+            window.setTimeout(() => {
+              router.replace("/tickets?tab=mine&booked=1");
+            }, 900);
+          }
           return;
         }
         setStatus("pending");

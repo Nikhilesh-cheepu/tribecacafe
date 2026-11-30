@@ -170,7 +170,7 @@ function HubInner() {
   }, [tickets]);
 
   return (
-    <div className="mx-auto flex h-[100svh] w-full max-w-md flex-col overflow-hidden px-3 pt-[4.75rem] pb-[4.25rem]">
+    <div className="mx-auto flex h-[100svh] w-full max-w-md flex-col overflow-hidden px-3 pt-[4.75rem] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="flex shrink-0 rounded-full border border-line bg-bg-2 p-0.5">
         {(
           [
