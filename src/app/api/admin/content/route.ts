@@ -36,7 +36,9 @@ export async function PUT(req: Request) {
 
   try {
     const current = await getSiteContent();
-    const rawGallery = Array.isArray(body.gallery) ? body.gallery : current.gallery;
+    const rawGallery = Array.isArray(body.gallery)
+      ? (body.gallery as SiteContent["gallery"])
+      : current.gallery;
     const next: SiteContent = {
       ...defaultSiteContent(),
       ...current,

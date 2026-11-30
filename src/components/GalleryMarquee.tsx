@@ -44,7 +44,6 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
   const shots = items?.length ? items : [];
   const loop = shots.length ? [...shots, ...shots] : [];
   const remote = (url: string) => url.startsWith("http");
-  void shots; // titles intentionally unused — media only
 
   if (!shots.length) {
     return (
