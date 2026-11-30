@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { CinematicHome } from "@/components/CinematicHome";
 import { Nav } from "@/components/Nav";
@@ -10,14 +11,20 @@ export const metadata: Metadata = {
     "Cafe in Kompally — open daily 8 AM–11:30 PM. Breakfast 8–11 AM, student 10% off, parties & banquet tables. Book event tickets online.",
 };
 
-/** Home cover + gallery come from admin CMS (Blob). */
-export default async function Home() {
+async function HomeBody() {
   await connection();
   const content = await getSiteContent();
+  return <CinematicHome initialContent={content} />;
+}
+
+/** Home cover + gallery come from admin CMS (Blob). */
+export default function Home() {
   return (
     <main className="relative min-h-[100svh] bg-black">
       <Nav />
-      <CinematicHome initialContent={content} />
+      <Suspense fallback={<div className="min-h-[62svh] bg-black" aria-hidden />}>
+        <HomeBody />
+      </Suspense>
     </main>
   );
 }
