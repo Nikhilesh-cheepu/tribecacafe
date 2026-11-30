@@ -61,11 +61,7 @@ export function AdminTickets() {
       setBlurb(data.blurb || "");
       setDetails(data.details || "");
       if (!opts?.silent) {
-        setMsg(
-          data.geminiConfigured
-            ? "Gemini wrote the details"
-            : "Draft copy ready (add GEMINI_API_KEY for real AI)",
-        );
+        setMsg(data.geminiConfigured ? "Details written" : "Draft details ready");
       }
       return data.blurbPacked as string;
     } catch (e) {
@@ -276,7 +272,7 @@ export function AdminTickets() {
           onClick={() => void generateAi()}
           className="w-full rounded-full border border-blue/40 bg-blue/15 px-4 py-2.5 text-xs font-extrabold text-blue disabled:opacity-40"
         >
-          {aiLoading ? "Gemini writing…" : "Write details with Gemini"}
+          {aiLoading ? "Writing…" : "Auto-write details"}
         </button>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">

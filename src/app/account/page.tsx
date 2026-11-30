@@ -65,16 +65,6 @@ export default function AccountPage() {
                 </Link>
               ))}
             </nav>
-
-            <section className="mt-8 rounded-xl border border-line bg-bg-2 px-4 py-4">
-              <p className="text-[10px] font-extrabold tracking-[0.2em] text-muted uppercase">
-                AI · Gemini
-              </p>
-              <p className="mt-2 text-xs font-semibold leading-relaxed text-muted">
-                Admins can auto-write event blurbs & details from Admin → Tickets. Set{" "}
-                <code className="text-ink">GEMINI_API_KEY</code> in Vercel / .env.local.
-              </p>
-            </section>
           </>
         )}
 
