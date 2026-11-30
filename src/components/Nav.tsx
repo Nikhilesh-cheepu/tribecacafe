@@ -134,7 +134,7 @@ function NavInner() {
               href="/tickets"
               className="rounded-full bg-white px-4 py-2 text-[11px] font-extrabold text-black transition hover:bg-cinema-yellow"
             >
-              Get Tickets
+              Tickets
             </Link>
             <AuthControls cinema />
           </div>
@@ -162,7 +162,7 @@ function NavInner() {
             </Link>
           ) : null}
           <Link href="/" className="shrink-0" aria-label="Tribeca Cafe home">
-            <BrandMark variant="white" priority />
+            <BrandMark variant="white" priority className="[&_img]:h-7 [&_img]:md:h-8" />
           </Link>
         </div>
         <div className="flex items-center gap-2">

@@ -187,8 +187,8 @@ function HubInner() {
   }, [tickets]);
 
   return (
-    <div className="mx-auto flex h-[100svh] w-full max-w-md flex-col overflow-hidden px-3 pt-[4.75rem] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      <div className="flex shrink-0 rounded-full border border-line bg-bg-2 p-0.5">
+    <div className="mx-auto flex h-[100svh] w-full max-w-md flex-col overflow-hidden px-3 pt-[max(6.75rem,calc(env(safe-area-inset-top)+5.75rem))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 flex shrink-0 rounded-full border border-line bg-bg-2 p-0.5">
         {(
           [
             { id: "book" as const, label: "Book" },
