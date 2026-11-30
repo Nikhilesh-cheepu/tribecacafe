@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { TicketsHub } from "@/components/TicketsHub";
+import { ticketsShareMetadata } from "@/lib/event-og";
 
-export const metadata = {
-  title: "Tickets · Tribeca Cafe",
-  description: "Book nights, see upcoming QRs, and past tickets — pay at the venue.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ event?: string }>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  return ticketsShareMetadata(sp.event);
+}
 
 export default function TicketsPage() {
   return (
