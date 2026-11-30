@@ -109,30 +109,32 @@ function NavInner() {
               className="h-8 w-auto"
               priority
             />
-            <span className="font-cinema text-lg tracking-[0.12em] text-white">TRIBECA</span>
+            <span className="text-sm font-bold tracking-tight text-white">
+              tribeca
+            </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-6 md:flex" aria-label="Primary">
             {[
-              { href: "/#about", label: "About" },
+              { href: "/#timing", label: "Hours" },
+              { href: "/#tickets", label: "Events" },
               { href: "/#gallery", label: "Gallery" },
               { href: "/visit", label: "Visit" },
-              { href: "/#tickets", label: "Events" },
             ].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase transition hover:text-cinema-yellow"
+                className="text-[12px] font-semibold text-white/60 transition hover:text-white"
               >
                 {item.label}
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/tickets"
-              className="border border-white px-4 py-2 text-[11px] font-extrabold tracking-[0.16em] text-white uppercase transition hover:bg-white hover:text-black"
+              className="rounded-full bg-white px-4 py-2 text-[11px] font-extrabold text-black transition hover:bg-cinema-yellow"
             >
               Get Tickets
             </Link>

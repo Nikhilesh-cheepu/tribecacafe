@@ -7,7 +7,7 @@ import { brand } from "@/lib/brand";
 export const metadata: Metadata = {
   title: "Visit Tribeca Cafe · Hours, Breakfast, Parties · Kompally",
   description:
-    "Tribeca Cafe, Kompally — open daily 8 AM to 12 AM. Breakfast 8–11 AM. Student ID 10% off. Live music weekends. Parties & banquet / private party tables. Book tickets and find us on Maps.",
+    "Tribeca Cafe, Kompally — open daily 8 AM to 11:30 PM. Breakfast 8–11 AM. Student ID 10% off. Parties & banquet / private party tables. Book tickets and find us on Maps.",
   openGraph: {
     title: "Visit Tribeca Cafe · Kompally",
     description:
@@ -22,7 +22,7 @@ const sections = [
   {
     id: "hours",
     title: "Hours",
-    body: `${brand.hours.days}. We’re open from ${brand.hours.open} to ${brand.hours.close} (midnight) every day.`,
+    body: `${brand.hours.days}. We’re open from ${brand.hours.open} to ${brand.hours.close} every day.`,
   },
   {
     id: "breakfast",

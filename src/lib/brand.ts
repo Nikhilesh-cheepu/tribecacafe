@@ -26,8 +26,8 @@ export const brand = {
   /** Open every day */
   hours: {
     open: "8:00 AM",
-    close: "12:00 AM",
-    label: "Open daily · 8 AM – 12 AM",
+    close: "11:30 PM",
+    label: "Open daily · 8 AM – 11:30 PM",
     days: "Monday – Sunday",
   },
   breakfast: {

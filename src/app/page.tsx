@@ -4,9 +4,9 @@ import { CinematicHome } from "@/components/CinematicHome";
 import { Nav } from "@/components/Nav";
 
 export const metadata: Metadata = {
-  title: "Tribeca Cafe · Kompally | Open 8 AM–12 AM",
+  title: "Tribeca Cafe · Kompally | Open 8 AM–11:30 PM",
   description:
-    "Cafe in Kompally — open daily 8 AM–12 AM. Breakfast 8–11 AM, student 10% off, weekend live music, parties & banquet tables. Book event tickets online.",
+    "Cafe in Kompally — open daily 8 AM–11:30 PM. Breakfast 8–11 AM, student 10% off, parties & banquet tables. Book event tickets online.",
 };
 
 export default function Home() {

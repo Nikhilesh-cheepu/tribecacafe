@@ -6,19 +6,8 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { brand } from "@/lib/brand";
 
-const legal = [
-  { href: "/visit", label: "Visit & hours" },
-  { href: "/visit#banquet", label: "Banquet / parties" },
-  { href: "/tickets", label: "Tickets" },
-  { href: "/donate", label: "Donate" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/refunds", label: "Refunds" },
-] as const;
-
 function FooterInner() {
   const path = usePathname();
-  // Keep tickets/checkout/auth one-screen — no footer taking space
   if (
     path.startsWith("/tickets") ||
     path.startsWith("/checkout") ||
@@ -31,65 +20,50 @@ function FooterInner() {
     return null;
   }
 
-  const wide = path === "/" || path.startsWith("/visit");
-
   return (
-    <footer className="relative mt-auto border-t border-white/10 bg-black">
-      <div className={`mx-auto px-5 py-10 md:px-8 ${wide ? "max-w-6xl" : "max-w-lg md:max-w-xl"}`}>
-        <div className="flex items-start gap-3">
+    <footer className="mt-auto border-t border-white/10 bg-black">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 md:flex-row md:items-center md:justify-between md:px-8">
+        <div className="flex items-center gap-3">
           <Image
             src={brand.logoWhite}
             alt=""
-            width={40}
-            height={60}
-            className="h-11 w-auto shrink-0 opacity-95"
+            width={32}
+            height={46}
+            className="h-9 w-auto opacity-90"
           />
           <div>
-            <p className="font-cinema text-2xl tracking-wide text-ink">TRIBECA</p>
-            <p className="mt-0.5 text-xs font-semibold text-muted">{brand.hours.label}</p>
-            <p className="mt-0.5 text-xs font-semibold text-muted">{brand.address}</p>
+            <p className="text-sm font-extrabold text-white">{brand.name}</p>
+            <a
+              href={brand.phoneTel}
+              className="text-xs font-semibold text-white/45 transition hover:text-cinema-yellow"
+            >
+              {brand.phoneDisplay}
+            </a>
           </div>
         </div>
 
-        <p className="mt-5 rounded-xl border border-orange/30 bg-orange/10 px-3.5 py-3 text-xs font-semibold leading-relaxed text-muted">
-          This website is still under development. For queries or any technical issues, call{" "}
-          <a href={brand.phoneTel} className="font-extrabold text-orange">
-            {brand.phoneDisplay}
-          </a>
-          .
-        </p>
-
-        <section
-          aria-label="Donate a meal"
-          className="mt-5 rounded-2xl border border-green/25 bg-green/10 px-4 py-4"
-        >
-          <p className="font-display text-xl tracking-tight text-ink">Feed someone hungry</p>
-          <p className="mt-1.5 text-xs font-semibold leading-relaxed text-muted">
-            Give any amount online. It lands as a meal for someone who needs it — and stays in
-            your donation history.
-          </p>
-          <Link
-            href="/donate"
-            className="mt-3 inline-flex rounded-full bg-green px-4 py-2 text-xs font-extrabold text-black transition hover:bg-orange"
-          >
-            Donate & pay
-          </Link>
-        </section>
-
         <nav
-          aria-label="Legal"
-          className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold tracking-wide text-muted"
+          aria-label="Footer"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-white/45"
         >
-          {legal.map((item) => (
-            <Link key={item.href} href={item.href} className="transition hover:text-ink">
-              {item.label}
-            </Link>
-          ))}
+          <Link href="/visit" className="transition hover:text-white">
+            Visit
+          </Link>
+          <Link href="/tickets" className="transition hover:text-white">
+            Tickets
+          </Link>
+          <Link href="/donate" className="transition hover:text-white">
+            Donate
+          </Link>
+          <Link href="/privacy" className="transition hover:text-white">
+            Privacy
+          </Link>
+          <Link href="/terms" className="transition hover:text-white">
+            Terms
+          </Link>
         </nav>
 
-        <p className="mt-5 text-[11px] font-semibold tracking-wide text-muted/80">
-          © 2026 {brand.name}
-        </p>
+        <p className="text-[11px] font-semibold text-white/30">© 2026 Tribeca</p>
       </div>
     </footer>
   );
