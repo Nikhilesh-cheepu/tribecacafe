@@ -33,9 +33,17 @@ export type SiteContent = {
 };
 
 const BLOB_PATH = "site/content.json";
-const MEMORY_TTL_MS = 20_000;
+const MEMORY_TTL_MS = 15_000;
 
-/** Text-only defaults — no local /media stock so home never flashes old assets. */
+/** Public Blob base for this project store (reads work without a RW token). */
+export const SITE_BLOB_BASE =
+  process.env.NEXT_PUBLIC_SITE_BLOB_BASE?.replace(/\/$/, "") ||
+  "https://lqk57mrtegrxsoeq.public.blob.vercel-storage.com";
+
+export const SITE_CONTENT_PUBLIC_URL =
+  process.env.SITE_CONTENT_BLOB_URL?.trim() || `${SITE_BLOB_BASE}/${BLOB_PATH}`;
+
+/** Text-only defaults — real CMS is in Blob `site/content.json`. */
 export const defaultSiteContent = (): SiteContent => ({
   heroTitle: "Welcome to Tribeca Cafe",
   heroSubtitle: "Kompally",
@@ -51,7 +59,7 @@ export const defaultSiteContent = (): SiteContent => ({
   updatedAt: new Date(0).toISOString(),
 });
 
-let cachedBlobUrl: string | null = process.env.SITE_CONTENT_BLOB_URL?.trim() || null;
+let cachedBlobUrl: string | null = SITE_CONTENT_PUBLIC_URL;
 let memory:
   | {
       at: number;
@@ -61,16 +69,6 @@ let memory:
 
 export function clearSiteContentCache() {
   memory = null;
-}
-
-async function resolveBlobUrl(): Promise<string | null> {
-  if (cachedBlobUrl) return cachedBlobUrl;
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  const { blobs } = await list({ prefix: BLOB_PATH, limit: 5 });
-  const hit = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
-  if (!hit?.url) return null;
-  cachedBlobUrl = hit.url;
-  return cachedBlobUrl;
 }
 
 function normalize(data: Partial<SiteContent>): SiteContent {
@@ -84,17 +82,31 @@ function normalize(data: Partial<SiteContent>): SiteContent {
   };
 }
 
+async function resolveBlobUrl(): Promise<string> {
+  if (cachedBlobUrl) return cachedBlobUrl;
+  try {
+    const { blobs } = await list({ prefix: BLOB_PATH, limit: 5 });
+    const hit = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
+    if (hit?.url) {
+      cachedBlobUrl = hit.url;
+      return hit.url;
+    }
+  } catch {
+    /* OIDC/token optional for public read */
+  }
+  return SITE_CONTENT_PUBLIC_URL;
+}
+
 export async function getSiteContent(): Promise<SiteContent> {
   try {
     if (memory && Date.now() - memory.at < MEMORY_TTL_MS) {
       return memory.data;
     }
-    if (!process.env.BLOB_READ_WRITE_TOKEN && !cachedBlobUrl) {
-      return defaultSiteContent();
-    }
     const url = await resolveBlobUrl();
-    if (!url) return defaultSiteContent();
-    const res = await fetch(url, { cache: "no-store" });
+    const bust = Date.now();
+    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}v=${bust}`, {
+      cache: "no-store",
+    });
     if (!res.ok) return defaultSiteContent();
     const data = normalize((await res.json()) as Partial<SiteContent>);
     memory = { at: Date.now(), data };

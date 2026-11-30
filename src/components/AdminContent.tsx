@@ -316,7 +316,7 @@ export function AdminContent() {
           </div>
         </div>
         <p className="text-[11px] font-semibold text-muted">
-          Photos or videos · shown in the same 13:9 gallery frames on the home page. Max 4.5MB each.
+          Photos or videos · same 13:9 frames on home. Prefer under ~4.5MB each for gallery batch (hero cover has no size limit).
         </p>
 
         <div className="grid grid-cols-2 gap-2">
