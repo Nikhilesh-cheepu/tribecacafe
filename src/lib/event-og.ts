@@ -43,11 +43,12 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
   }
 
   if (id === "weekend") {
-    const resolved = await resolveEventFlyer("weekend");
+    const live = await listLiveEvents();
+    const withFlyers = live.filter((e) => e.flyerUrl);
+    const images = withFlyers.flatMap((e) => flyerOgImages(e.flyerUrl, e.name) || []);
     const pageTitle = "Both nights";
     const ogTitle = "Both nights · Tribeca Cafe";
     const description = "Book both nights at Tribeca Cafe, Kompally.";
-    const images = flyerOgImages(resolved?.flyerUrl, ogTitle);
     return {
       title: pageTitle,
       description,
@@ -57,13 +58,13 @@ export async function ticketsShareMetadata(eventId: string | null | undefined): 
         url: `${SITE}/tickets?event=weekend`,
         siteName: "Tribeca Cafe",
         type: "website",
-        images,
+        images: images.length ? images : undefined,
       },
       twitter: {
-        card: images ? "summary_large_image" : "summary",
+        card: images.length ? "summary_large_image" : "summary",
         title: ogTitle,
         description,
-        images: resolved?.flyerUrl ? [resolved.flyerUrl] : undefined,
+        images: withFlyers[0]?.flyerUrl ? [withFlyers[0].flyerUrl] : undefined,
       },
     };
   }

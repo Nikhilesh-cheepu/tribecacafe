@@ -1,10 +1,8 @@
 "use client";
 
 import { animate, motion, useMotionValue } from "framer-motion";
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { brand } from "@/lib/brand";
 import { EVENTS, type CatalogEvent } from "@/lib/tickets";
 import { ScrollReveal } from "./ScrollReveal";
 
@@ -65,7 +63,10 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
       ) : null}
 
       <ScrollReveal delay={embedded ? 0 : 0.08} className={embedded ? "mt-2" : "mt-5"}>
-        <Link href="/tickets" className="block">
+        <Link
+          href={`/tickets?event=${encodeURIComponent(event.id)}`}
+          className="block"
+        >
           <motion.div
             style={{ x }}
             drag="x"
@@ -83,6 +84,7 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
             {event.flyerUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
+                key={event.flyerUrl}
                 src={event.flyerUrl}
                 alt={event.name}
                 className="absolute inset-0 h-full w-full object-cover"
@@ -90,17 +92,6 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
             ) : (
               <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30" />
-            <div className="absolute top-3 left-3">
-              <Image src={brand.logoWhite} alt="" width={28} height={42} className="h-8 w-auto opacity-90" />
-            </div>
-            <div className="absolute inset-x-0 bottom-0 p-4 text-left text-white">
-              <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-1 text-[10px] font-bold">
-                {event.day} · {event.date}
-              </span>
-              <h3 className="font-display mt-2 text-2xl leading-none">{event.name}</h3>
-              <p className="mt-1 line-clamp-2 text-xs text-white/80">{event.blurb}</p>
-            </div>
           </motion.div>
         </Link>
 
@@ -113,15 +104,19 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
           ))}
         </div>
 
+        <p className="mt-3 text-sm font-extrabold text-ink">{event.name}</p>
+        <p className="text-[11px] font-semibold text-muted">
+          {event.day} · {event.date}
+        </p>
         <Link
-          href="/tickets"
+          href={`/tickets?event=${encodeURIComponent(event.id)}`}
           className={
             embedded
               ? "mt-5 inline-flex border border-white px-6 py-2.5 text-[11px] font-extrabold tracking-[0.16em] text-white uppercase transition hover:bg-white hover:text-black"
               : "mt-5 inline-flex rounded-full bg-green px-6 py-2.5 text-sm font-extrabold text-black transition hover:bg-orange"
           }
         >
-          {embedded ? "See tickets & buy" : "See tickets & buy"}
+          See tickets & buy
         </Link>
       </ScrollReveal>
     </section>

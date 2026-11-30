@@ -51,13 +51,14 @@ export function HomeShowtimes() {
         {events.map((event) => (
           <Link
             key={event.id}
-            href="/tickets"
+            href={`/tickets?event=${encodeURIComponent(event.id)}`}
             className="group w-[42vw] max-w-[200px] shrink-0 sm:w-[180px] md:max-w-[220px]"
           >
             <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] border border-white/10 bg-bg-2 shadow-[0_18px_40px_-24px_rgba(236,64,122,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:border-pink/50">
               {event.flyerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
+                  key={event.flyerUrl}
                   src={event.flyerUrl}
                   alt={event.name}
                   loading="lazy"
@@ -70,15 +71,8 @@ export function HomeShowtimes() {
                   style={{ background: event.flyerGradient }}
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/10" />
-              <span
-                className="absolute top-3 left-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold text-black"
-                style={{ background: event.accent }}
-              >
-                ₹{event.singlePrice}
-              </span>
-              <div className="absolute inset-x-0 bottom-0 p-3">
-                <span className="inline-flex rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-10">
+                <span className="inline-flex rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white">
                   {event.day} · {event.date}
                 </span>
               </div>

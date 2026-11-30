@@ -1,16 +1,13 @@
 "use client";
 
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { brand } from "@/lib/brand";
 import { unpackEventBlurb } from "@/lib/gemini";
 import { absoluteUrl, shareOrCopy } from "@/lib/share";
 import {
   BOTH_EVENTS_SAVE,
-  EVENTS,
   bothEventsPriceFrom,
   encodeCart,
   eventSharePath,
@@ -23,10 +20,11 @@ type Props = {
   embedded?: boolean;
 };
 
-/** Compact book UI — larger 4:5 flyer, independent Single + Couple qtys. */
+/** Compact book UI — cover is always the admin-uploaded flyer for that event. */
 export function TicketsSwipe({ embedded = false }: Props) {
   const params = useSearchParams();
-  const [events, setEvents] = useState<CatalogEvent[]>(EVENTS);
+  const [events, setEvents] = useState<CatalogEvent[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
   const [singleQty, setSingleQty] = useState(1);
   const [coupleQty, setCoupleQty] = useState(0);
@@ -38,13 +36,15 @@ export function TicketsSwipe({ embedded = false }: Props) {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/events");
+        const res = await fetch("/api/events", { cache: "no-store" });
         const data = await res.json();
         if (!cancelled && Array.isArray(data.events) && data.events.length) {
-          setEvents(data.events);
+          setEvents(data.events as CatalogEvent[]);
         }
       } catch {
-        /* seed */
+        /* keep empty */
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     })();
     return () => {
@@ -125,6 +125,9 @@ export function TicketsSwipe({ embedded = false }: Props) {
     }
   }
 
+  if (!loaded) {
+    return <p className="px-2 py-6 text-center text-sm text-muted">Loading tickets…</p>;
+  }
   if (!events.length) {
     return <p className="px-2 py-6 text-center text-sm text-muted">No live events yet</p>;
   }
@@ -153,7 +156,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
           {isBundle ? (
             <BundleSlide events={events} />
           ) : (
-            <EventSlide event={event!} blurb={copy.blurb} />
+            <EventSlide key={event!.id} event={event!} />
           )}
         </motion.div>
 
@@ -308,12 +311,14 @@ function QtyCard({
   );
 }
 
-function EventSlide({ event, blurb }: { event: CatalogEvent; blurb: string }) {
+/** Cover = uploaded ticket photo only (no logo / fake art overlays). */
+function EventSlide({ event }: { event: CatalogEvent }) {
   return (
     <>
       {event.flyerUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          key={event.flyerUrl}
           src={event.flyerUrl}
           alt={event.name}
           className="absolute inset-0 h-full w-full object-cover"
@@ -321,71 +326,38 @@ function EventSlide({ event, blurb }: { event: CatalogEvent; blurb: string }) {
       ) : (
         <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/30" />
-      <div className="absolute top-2.5 left-2.5">
-        <Image src={brand.logoWhite} alt="" width={28} height={42} className="h-8 w-auto opacity-90" />
-      </div>
-      <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-        <div className="mb-1.5 flex gap-1">
-          <span className="rounded-full border border-white/20 bg-black/40 px-2 py-0.5 text-[9px] font-bold">
-            {event.day} · {event.date}
-          </span>
-          <span className="rounded-full bg-orange px-2 py-0.5 text-[9px] font-extrabold text-black">
-            LIVE
-          </span>
-        </div>
-        <h2 className="font-display text-2xl leading-none">{event.name}</h2>
-        <p className="mt-1 line-clamp-2 text-[11px] text-white/80">{blurb}</p>
-      </div>
     </>
   );
 }
 
+/** Combined ticket cover = both event flyers side by side. */
 function BundleSlide({ events }: { events: CatalogEvent[] }) {
   const a = events[0];
   const b = events[1];
 
   return (
-    <>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(255,167,38,0.35),transparent_55%),radial-gradient(ellipse_at_80%_70%,rgba(236,64,122,0.3),transparent_50%),#0a0a0a]" />
-      <div className="absolute inset-0 flex flex-col p-3 text-white">
-        <div className="flex items-start justify-between">
-          <Image src={brand.logoWhite} alt="" width={24} height={36} className="h-7 w-auto opacity-90" />
-          <span className="rounded-full bg-cinema-yellow px-2 py-0.5 text-[9px] font-extrabold text-black">
-            Exclusive
-          </span>
-        </div>
-        <h2 className="font-display mt-3 text-2xl leading-none">Both nights</h2>
-        <p className="mt-1 text-[11px] font-semibold text-white/70">Save ₹{BOTH_EVENTS_SAVE}</p>
-        <div className="relative mt-auto mb-1 flex h-[52%] items-end justify-center">
-          <MiniFlyer event={a} className="absolute left-[8%] bottom-[6%] w-[40%] -rotate-6" />
-          <MiniFlyer event={b} className="absolute right-[8%] bottom-[10%] w-[40%] rotate-6" />
-        </div>
-      </div>
-    </>
+    <div className="absolute inset-0 flex bg-black">
+      <FlyerHalf event={a} />
+      <FlyerHalf event={b} />
+    </div>
   );
 }
 
-function MiniFlyer({
-  event,
-  className,
-}: {
-  event: CatalogEvent;
-  className?: string;
-}) {
+function FlyerHalf({ event }: { event?: CatalogEvent }) {
+  if (!event) return <div className="h-full flex-1 bg-bg-2" />;
   return (
-    <div
-      className={`relative aspect-[4/5] overflow-hidden rounded-lg border border-white/25 shadow-lg ${className || ""}`}
-    >
+    <div className="relative h-full flex-1 overflow-hidden border-r border-white/10 last:border-r-0">
       {event.flyerUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={event.flyerUrl} alt={event.name} className="h-full w-full object-cover" />
+        <img
+          key={event.flyerUrl}
+          src={event.flyerUrl}
+          alt={event.name}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
       ) : (
-        <div className="h-full w-full" style={{ background: event.flyerGradient }} />
+        <div className="absolute inset-0" style={{ background: event.flyerGradient }} />
       )}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
-        <p className="truncate text-[9px] font-extrabold text-white">{event.name}</p>
-      </div>
     </div>
   );
 }
