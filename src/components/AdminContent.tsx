@@ -105,7 +105,7 @@ export function AdminContent() {
         added.push({
           id: `g-${Date.now()}-${i}`,
           url,
-          title: file.name.replace(/\.[^.]+$/, "").slice(0, 24) || "Media",
+          title: "",
           kind: contentType.startsWith("video/") ? "video" : "image",
         });
       }
@@ -117,13 +117,6 @@ export function AdminContent() {
       setMsg(e instanceof Error ? e.message : "Upload failed");
       setLoading(false);
     }
-  }
-
-  function updateGalleryTitle(id: string, title: string) {
-    setContent((c) => ({
-      ...c,
-      gallery: c.gallery.map((g) => (g.id === id ? { ...g, title } : g)),
-    }));
   }
 
   function toggleSelect(id: string) {
@@ -238,13 +231,13 @@ export function AdminContent() {
       <div className="space-y-3 rounded-2xl border border-line bg-bg-2 p-4">
         <p className="text-[10px] font-extrabold text-muted uppercase">Home cover</p>
         <p className="text-xs font-semibold text-muted">
-          Upload any size image/video — goes straight to Blob (fast, no size limit).
+          This media shows on the landing hero. Any size image or video.
         </p>
         {content.coverUrl ? (
           content.coverType === "video" ? (
             <video
               src={content.coverUrl}
-              className="mt-1 h-28 w-full rounded-xl object-cover"
+              className="mt-1 h-36 w-full rounded-xl object-cover"
               muted
               playsInline
               autoPlay
@@ -255,26 +248,31 @@ export function AdminContent() {
             <img
               src={content.coverUrl}
               alt=""
-              className="mt-1 h-28 w-full rounded-xl object-cover"
+              className="mt-1 h-36 w-full rounded-xl object-cover"
             />
           )
-        ) : null}
-        <input
-          value={content.coverUrl}
-          onChange={(e) => setContent({ ...content, coverUrl: e.target.value })}
-          className="w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-xs text-ink"
-          placeholder="https://….blob.vercel-storage.com/…"
-        />
-        <input
-          type="file"
-          accept="image/*,video/*"
-          disabled={loading}
-          onChange={(e) => void onCoverFile(e.target.files?.[0] || null)}
-          className="block w-full text-xs text-muted"
-        />
-        {uploadPct != null ? (
-          <p className="text-xs font-bold text-green">Uploading… {uploadPct}%</p>
-        ) : null}
+        ) : (
+          <div className="mt-1 flex h-36 items-center justify-center rounded-xl border border-dashed border-line bg-bg text-xs font-semibold text-muted">
+            No cover yet
+          </div>
+        )}
+        <label
+          className={`inline-flex cursor-pointer items-center justify-center rounded-full bg-pink px-5 py-2.5 text-sm font-extrabold text-white ${
+            loading ? "pointer-events-none opacity-40" : ""
+          }`}
+        >
+          {uploadPct != null ? `Uploading… ${uploadPct}%` : "Upload cover"}
+          <input
+            type="file"
+            accept="image/*,video/*"
+            disabled={loading}
+            className="hidden"
+            onChange={(e) => {
+              void onCoverFile(e.target.files?.[0] || null);
+              e.target.value = "";
+            }}
+          />
+        </label>
       </div>
 
       <div className="space-y-3 rounded-2xl border border-line bg-bg-2 p-4">
@@ -301,7 +299,7 @@ export function AdminContent() {
               Delete selected ({selected.size})
             </button>
             <label className="cursor-pointer rounded-full bg-pink px-3 py-1.5 text-[11px] font-extrabold text-white">
-              Batch upload
+              Upload
               <input
                 type="file"
                 accept="image/*,video/*"
@@ -316,7 +314,7 @@ export function AdminContent() {
           </div>
         </div>
         <p className="text-[11px] font-semibold text-muted">
-          Photos or videos · same 13:9 frames on home. Prefer under ~4.5MB each for gallery batch (hero cover has no size limit).
+          Photos or videos · full-bleed 13:9 frames on home · no titles.
         </p>
 
         <div className="grid grid-cols-2 gap-2">
@@ -354,12 +352,7 @@ export function AdminContent() {
                     {on ? "✓" : kind}
                   </span>
                 </button>
-                <div className="flex items-center gap-1 p-1.5">
-                  <input
-                    value={g.title}
-                    onChange={(e) => updateGalleryTitle(g.id, e.target.value)}
-                    className="min-w-0 flex-1 rounded-lg border border-line bg-bg-2 px-2 py-1 text-[11px] text-ink"
-                  />
+                <div className="flex justify-end p-1.5">
                   <button
                     type="button"
                     onClick={() => void removeGallery(g.id)}

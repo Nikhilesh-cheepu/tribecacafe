@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { galleryItemKind, type GalleryItem } from "@/lib/site-content";
 import { LazyInView } from "./LazyMedia";
 
-function GalleryVideo({ url, title }: { url: string; title: string }) {
+function GalleryVideo({ url }: { url: string }) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -35,7 +35,6 @@ function GalleryVideo({ url, title }: { url: string; title: string }) {
       playsInline
       loop
       preload="none"
-      aria-label={title}
     />
   );
 }
@@ -79,12 +78,12 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                   className="relative aspect-[13/9] h-36 w-auto shrink-0 overflow-hidden rounded-2xl border border-white/10 md:h-40"
                 >
                   {kind === "video" ? (
-                    <GalleryVideo url={shot.url} title={shot.title} />
+                    <GalleryVideo url={shot.url} />
                   ) : remote(shot.url) ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={shot.url}
-                      alt={shot.title}
+                      alt=""
                       loading="lazy"
                       decoding="async"
                       className="absolute inset-0 h-full w-full object-cover"
@@ -92,17 +91,13 @@ export function GalleryMarquee({ items }: { items?: GalleryItem[] }) {
                   ) : (
                     <Image
                       src={shot.url}
-                      alt={shot.title}
+                      alt=""
                       fill
                       sizes="240px"
                       loading="lazy"
                       className="object-cover"
                     />
                   )}
-                  <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">
-                    {shot.title}
-                    {kind === "video" ? " · video" : ""}
-                  </span>
                 </div>
               );
             })}

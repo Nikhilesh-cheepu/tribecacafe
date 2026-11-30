@@ -32,9 +32,8 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
   const [content, setContent] = useState<SiteContent>(
     initialContent || defaultSiteContent(),
   );
-  const [coverReady, setCoverReady] = useState(false);
-  /** Prefer sound on; browsers may force mute until user taps unmute. */
-  const [muted, setMuted] = useState(false);
+  /** Start muted so autoplay always works; user can unmute. */
+  const [muted, setMuted] = useState(true);
   const heroRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { scrollYProgress } = useScroll({
@@ -59,7 +58,7 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
         const data = await res.json();
         if (!cancelled && data.content) setContent(data.content as SiteContent);
       } catch {
-        /* keep defaults / SSR seed */
+        /* keep SSR / defaults */
       }
     })();
     return () => {
@@ -69,23 +68,21 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
   }, []);
 
   useEffect(() => {
-    setCoverReady(false);
-    setMuted(false);
+    setMuted(true);
   }, [coverUrl]);
 
   useEffect(() => {
     const el = videoRef.current;
-    if (!coverIsVideo || !el || !coverReady) return;
+    if (!coverIsVideo || !el) return;
     el.muted = muted;
     void el.play().catch(() => {
-      // Autoplay with sound blocked — fall back to muted, user can unmute.
       if (!muted) {
         el.muted = true;
         setMuted(true);
         void el.play().catch(() => {});
       }
     });
-  }, [coverIsVideo, coverReady, coverUrl, muted]);
+  }, [coverIsVideo, coverUrl, muted]);
 
   function toggleMute() {
     const el = videoRef.current;
@@ -112,19 +109,15 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
             <video
               key={coverUrl}
               ref={videoRef}
-              className={`h-full w-full scale-105 object-cover transition-opacity duration-200 ${
-                coverReady ? "opacity-100" : "opacity-0"
-              }`}
+              src={coverUrl}
+              className="h-full w-full scale-105 object-cover"
               muted={muted}
+              autoPlay
               loop
               playsInline
               preload="auto"
-              onLoadedData={() => setCoverReady(true)}
-              onCanPlay={() => setCoverReady(true)}
               aria-label="Tribeca Cafe cover video"
-            >
-              <source src={coverUrl} type="video/mp4" />
-            </video>
+            />
           ) : coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -133,14 +126,11 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
               alt=""
               fetchPriority="high"
               decoding="async"
-              className={`h-full w-full scale-105 object-cover transition-opacity duration-200 ${
-                coverReady ? "opacity-100" : "opacity-0"
-              }`}
-              onLoad={() => setCoverReady(true)}
+              className="h-full w-full scale-105 object-cover"
             />
           ) : null}
-          <div className="absolute inset-0 bg-black/35" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/80" />
+          <div className="absolute inset-0 bg-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/70" />
         </motion.div>
 
         {coverIsVideo ? (
