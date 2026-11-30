@@ -2,8 +2,8 @@
 
 import { Show, SignInButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { absoluteUrl, shareOrCopy } from "@/lib/share";
 import { TicketsSwipe } from "./TicketsSwipe";
 
@@ -13,6 +13,8 @@ type TicketRow = {
   code: string | null;
   eventLabel: string;
   checkedIn: boolean;
+  verified?: boolean;
+  rejected?: boolean;
   qrDataUrl: string | null;
   ticketPageUrl: string | null;
   status: string;
@@ -21,24 +23,45 @@ type TicketRow = {
 
 type Tab = "book" | "mine";
 
-function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
+function ticketBadge(t: TicketRow) {
   const isDonation = t.kind === "donation" || t.eventLabel === "Meal donation";
-  const used = Boolean(t.checkedIn);
+  const rejected = t.rejected || t.kind === "rejected" || t.status === "rejected";
+  const verified = Boolean(t.verified || (t.checkedIn && !rejected));
   const paymentPending =
     t.status === "pay_at_venue" || t.status === "pending" || t.status === "pending_review";
-  const badge = used
-    ? { label: "Checked in", className: "bg-orange text-black" }
-    : t.status === "pending"
-      ? { label: "Pay online", className: "bg-blue text-white" }
-      : paymentPending
-        ? { label: "Payment pending", className: "bg-blue text-white" }
-        : isDonation
-          ? { label: "Donated", className: "bg-green text-black" }
-          : { label: "Paid", className: "bg-green text-black" };
+
+  if (rejected) return { label: "Rejected", className: "bg-red text-white" };
+  if (verified) return { label: "Verified", className: "bg-green text-black" };
+  if (t.status === "pending") return { label: "Pay online", className: "bg-blue text-white" };
+  if (paymentPending) return { label: "Payment pending", className: "bg-blue text-white" };
+  if (isDonation) return { label: "Donated", className: "bg-green text-black" };
+  return { label: "Paid", className: "bg-green text-black" };
+}
+
+function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
+  const router = useRouter();
+  const isDonation = t.kind === "donation" || t.eventLabel === "Meal donation";
+  const rejected = t.rejected || t.kind === "rejected" || t.status === "rejected";
+  const verified = Boolean(t.verified || (t.checkedIn && !rejected));
+  const paymentPending =
+    t.status === "pay_at_venue" || t.status === "pending" || t.status === "pending_review";
+  const badge = ticketBadge(t);
+  const canOpen = Boolean(t.ticketPageUrl);
+
+  function openTicket() {
+    if (t.ticketPageUrl) router.push(t.ticketPageUrl);
+  }
 
   if (compact) {
     return (
-      <article className="flex items-center justify-between gap-2 rounded-lg border border-line/80 bg-bg-2/80 px-3 py-2">
+      <button
+        type="button"
+        onClick={openTicket}
+        disabled={!canOpen}
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border border-line/80 bg-bg-2/80 px-3 py-2.5 text-left transition ${
+          canOpen ? "hover:border-white/25 active:scale-[0.99]" : "opacity-80"
+        }`}
+      >
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-ink">{t.eventLabel}</p>
           <p className="text-[10px] font-semibold text-muted">
@@ -49,12 +72,29 @@ function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.className}`}>
           {badge.label}
         </span>
-      </article>
+      </button>
     );
   }
 
   return (
-    <article className="rounded-xl border border-line bg-bg-2 p-3">
+    <article
+      role={canOpen ? "button" : undefined}
+      tabIndex={canOpen ? 0 : undefined}
+      onClick={canOpen ? openTicket : undefined}
+      onKeyDown={
+        canOpen
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openTicket();
+              }
+            }
+          : undefined
+      }
+      className={`rounded-xl border border-line bg-bg-2 p-3 transition ${
+        canOpen ? "cursor-pointer hover:border-white/25 active:scale-[0.995]" : ""
+      }`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-lg text-ink">{t.eventLabel}</h3>
@@ -65,10 +105,12 @@ function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
           {badge.label}
         </span>
       </div>
+
       {isDonation && t.status === "paid" ? (
         <p className="mt-1.5 text-[11px] font-bold text-muted">Thank you — meal gift recorded</p>
       ) : null}
-      {paymentPending && !used ? (
+
+      {paymentPending && !verified && !rejected ? (
         <p className="mt-1.5 text-[11px] font-bold text-muted">
           {isDonation
             ? "Complete payment to finish donation"
@@ -80,28 +122,33 @@ function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
         </p>
       ) : null}
 
-      {t.qrDataUrl && !used ? (
+      {t.qrDataUrl && !verified && !rejected ? (
         <div className="mx-auto mt-2 w-fit rounded-lg bg-white p-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.qrDataUrl} alt={t.code || "ticket"} className="h-28 w-28" />
         </div>
       ) : null}
 
-      {used ? (
-        <p className="mt-2 text-center text-[11px] font-bold text-orange">
-          QR disabled · already checked in
+      {verified ? (
+        <p className="mt-2 text-center text-[11px] font-extrabold text-green">
+          Verified at entry · tap for details
         </p>
       ) : null}
 
-      {t.ticketPageUrl && !used ? (
+      {rejected ? (
+        <p className="mt-2 text-center text-[11px] font-extrabold text-red">
+          Rejected at door
+        </p>
+      ) : null}
+
+      {canOpen && !verified && !rejected ? (
         <div className="mt-2 flex items-center justify-center gap-3">
-          <Link href={t.ticketPageUrl} className="text-[11px] font-bold text-pink">
-            Open ticket →
-          </Link>
+          <span className="text-[11px] font-bold text-pink">Tap to open QR</span>
           <button
             type="button"
             className="text-[11px] font-bold text-muted transition hover:text-ink"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               const url = absoluteUrl(t.ticketPageUrl!);
               void shareOrCopy({
                 title: t.eventLabel,
@@ -130,7 +177,37 @@ function HubInner() {
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pastOpen, setPastOpen] = useState(false);
+  const [justVerified, setJustVerified] = useState(0);
+
+  const loadTickets = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) {
+      setLoading(true);
+      setError(null);
+    }
+    try {
+      const res = await fetch("/api/tickets/mine", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load");
+      const next = (data.tickets || []) as TicketRow[];
+      setTickets((prev) => {
+        const prevVerified = new Set(
+          prev.filter((t) => t.verified || (t.checkedIn && t.status !== "rejected")).map((t) => t.code),
+        );
+        const newly = next.filter(
+          (t) =>
+            (t.verified || (t.checkedIn && t.status !== "rejected")) &&
+            t.code &&
+            !prevVerified.has(t.code),
+        );
+        if (prev.length && newly.length) setJustVerified(newly.length);
+        return next;
+      });
+    } catch (e) {
+      if (!opts?.silent) setError(e instanceof Error ? e.message : "Failed");
+    } finally {
+      if (!opts?.silent) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (booked || params.get("tab") === "mine" || params.get("tab") === "upcoming") {
@@ -143,25 +220,16 @@ function HubInner() {
       if (!isSignedIn) setTickets([]);
       return;
     }
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetch("/api/tickets/mine");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load");
-        if (!cancelled) setTickets(data.tickets || []);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Failed");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [tab, isSignedIn]);
+    void loadTickets();
+    const id = window.setInterval(() => void loadTickets({ silent: true }), 5000);
+    return () => window.clearInterval(id);
+  }, [tab, isSignedIn, loadTickets]);
+
+  useEffect(() => {
+    if (!justVerified) return;
+    const t = window.setTimeout(() => setJustVerified(0), 6000);
+    return () => window.clearTimeout(t);
+  }, [justVerified]);
 
   const { upcoming, past, donations } = useMemo(() => {
     const up: TicketRow[] = [];
@@ -176,11 +244,15 @@ function HubInner() {
         donations.push(t);
         continue;
       }
+      if (t.kind === "rejected" || t.status === "rejected") {
+        pa.push(t);
+        continue;
+      }
       if (t.kind !== "ticket") {
         up.push(t);
         continue;
       }
-      if (t.checkedIn) pa.push(t);
+      if (t.checkedIn || t.verified) pa.push(t);
       else up.push(t);
     }
     return { upcoming: up, past: pa, donations };
@@ -220,6 +292,14 @@ function HubInner() {
             </p>
           ) : null}
 
+          {justVerified > 0 ? (
+            <p className="rounded-xl border border-green/40 bg-green/15 px-3 py-2.5 text-xs font-extrabold text-green">
+              {justVerified === 1
+                ? "Ticket verified at entry"
+                : `${justVerified} tickets verified at entry`}
+            </p>
+          ) : null}
+
           <Show when="signed-out">
             <div className="rounded-xl border border-line bg-bg-2 p-5 text-center">
               <p className="text-sm font-semibold text-muted">Login to see your tickets</p>
@@ -254,29 +334,18 @@ function HubInner() {
                 </div>
 
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => setPastOpen((v) => !v)}
-                    className="flex w-full items-center justify-between"
-                  >
-                    <p className="text-[10px] font-extrabold tracking-[0.24em] text-muted uppercase">
-                      Past · {past.length}
-                    </p>
-                    <span className="text-[11px] font-bold text-muted">
-                      {pastOpen ? "Hide" : "Show"}
-                    </span>
-                  </button>
-                  {pastOpen ? (
-                    <div className="mt-2 space-y-1.5">
-                      {past.length === 0 ? (
-                        <p className="text-xs font-semibold text-muted">No past tickets</p>
-                      ) : (
-                        past.map((t) => (
-                          <TicketCard key={t.code || t.orderId} t={t} compact />
-                        ))
-                      )}
-                    </div>
-                  ) : null}
+                  <p className="text-[10px] font-extrabold tracking-[0.24em] text-muted uppercase">
+                    Past · {past.length}
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {past.length === 0 ? (
+                      <p className="text-xs font-semibold text-muted">No past tickets yet</p>
+                    ) : (
+                      past.map((t) => (
+                        <TicketCard key={t.code || t.orderId} t={t} compact />
+                      ))
+                    )}
+                  </div>
                 </div>
 
                 <div>

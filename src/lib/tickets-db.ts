@@ -534,15 +534,34 @@ export async function ticketsForClerkUser(clerkUserId: string) {
       continue;
     }
     if (order.status === "rejected") {
-      rows.push({
-        kind: "rejected",
-        orderId: order.id,
-        eventLabel: label,
-        status: order.status,
-        amountPaise: order.amountPaise,
-        utr: order.utr,
-        createdAt: order.createdAt,
-      });
+      const rejectedTix = await db.orm.public.Ticket.where({ orderId: order.id }).all();
+      if (rejectedTix.length) {
+        for (const t of rejectedTix) {
+          rows.push({
+            kind: "rejected",
+            orderId: order.id,
+            code: t.code,
+            eventLabel: isTicketOptionId(order.ticketType)
+              ? ticketLabel(order.ticketType)
+              : label,
+            checkedIn: t.checkedIn,
+            status: "rejected",
+            amountPaise: order.amountPaise,
+            utr: order.utr,
+            createdAt: order.createdAt,
+          });
+        }
+      } else {
+        rows.push({
+          kind: "rejected",
+          orderId: order.id,
+          eventLabel: label,
+          status: order.status,
+          amountPaise: order.amountPaise,
+          utr: order.utr,
+          createdAt: order.createdAt,
+        });
+      }
       continue;
     }
     const tix = await db.orm.public.Ticket.where({ orderId: order.id }).all();

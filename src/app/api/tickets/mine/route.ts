@@ -13,16 +13,23 @@ export async function GET() {
   const tickets = await Promise.all(
     rows.map(async (t) => {
       const checkedIn = t.checkedIn ?? false;
+      const rejected = t.kind === "rejected" || t.status === "rejected";
+      const verified = checkedIn && !rejected;
       return {
         kind: t.kind,
         orderId: t.orderId,
         code: t.code ?? null,
         eventLabel: t.eventLabel,
         checkedIn,
-        // After admin check-in, QR is disabled everywhere
+        verified,
+        rejected,
+        // QR only while unpaid entry is still open
         qrDataUrl:
-          !checkedIn && t.qrPayload ? await makeTicketQrDataUrl(t.qrPayload) : null,
-        ticketPageUrl: t.code && !checkedIn ? `/ticket/${t.code}` : null,
+          !checkedIn && !rejected && t.qrPayload
+            ? await makeTicketQrDataUrl(t.qrPayload)
+            : null,
+        // Always link when a code exists — opens QR or verified state
+        ticketPageUrl: t.code ? `/ticket/${t.code}` : null,
         status: t.status,
         amount: t.amountPaise / 100,
         utr: t.utr ?? null,
@@ -30,5 +37,8 @@ export async function GET() {
     }),
   );
 
-  return NextResponse.json({ tickets });
+  return NextResponse.json(
+    { tickets },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

@@ -37,13 +37,19 @@ async function TicketBody({
   if (!ticket) notFound();
 
   const withOrder = await findTicketWithOrder(code);
+  const order = withOrder?.order;
   const paymentPending =
-    withOrder?.order?.status === "pay_at_venue" ||
-    withOrder?.order?.status === "pending";
-
+    order?.status === "pay_at_venue" || order?.status === "pending";
+  const rejected =
+    order?.status === "rejected" ||
+    Boolean(order?.paymentNote?.startsWith("Door reject:"));
+  const verified = Boolean(ticket.checkedIn) && !rejected;
   const used = Boolean(ticket.checkedIn);
   const qrDataUrl = used ? null : await makeTicketQrDataUrl(ticket.qrPayload);
   const eventLabel = orderLabel(ticket.eventKey);
+  const rejectReason = rejected
+    ? (order?.paymentNote || "").replace(/^Door reject:\s*/i, "") || null
+    : null;
 
   return (
     <div className="mx-auto max-w-md px-4 pt-24 pb-16 text-center">
@@ -54,8 +60,12 @@ async function TicketBody({
         height={108}
         className="mx-auto h-16 w-auto"
       />
-      <p className="mt-6 text-[11px] font-bold tracking-[0.22em] text-orange uppercase">
-        {used ? "Ticket used" : "Your entry QR"}
+      <p
+        className={`mt-6 text-[11px] font-bold tracking-[0.22em] uppercase ${
+          verified ? "text-green" : rejected ? "text-red" : "text-orange"
+        }`}
+      >
+        {verified ? "Verified" : rejected ? "Rejected" : "Your entry QR"}
       </p>
       <h1 className="font-display mt-2 text-3xl tracking-tight text-ink">{eventLabel}</h1>
       <p className="mt-2 text-sm font-semibold text-muted">Code · {ticket.code}</p>
@@ -69,18 +79,33 @@ async function TicketBody({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrDataUrl} alt={`QR ${ticket.code}`} className="h-56 w-56" />
         </div>
+      ) : verified ? (
+        <div className="mx-auto mt-8 max-w-xs rounded-[1.5rem] border border-green/40 bg-green/10 px-4 py-10">
+          <p className="text-sm font-extrabold text-green">Ticket verified</p>
+          <p className="mt-2 text-xs font-semibold text-muted">
+            Checked in at Tribeca. This QR can&apos;t be reused.
+          </p>
+        </div>
+      ) : rejected ? (
+        <div className="mx-auto mt-8 max-w-xs rounded-[1.5rem] border border-red/40 bg-red/10 px-4 py-10">
+          <p className="text-sm font-extrabold text-red">Rejected at door</p>
+          {rejectReason ? (
+            <p className="mt-2 text-xs font-semibold text-muted">{rejectReason}</p>
+          ) : (
+            <p className="mt-2 text-xs font-semibold text-muted">
+              This ticket is no longer valid for entry.
+            </p>
+          )}
+        </div>
       ) : (
         <div className="mx-auto mt-8 max-w-xs rounded-[1.5rem] border border-orange/40 bg-orange/10 px-4 py-10">
-          <p className="text-sm font-extrabold text-orange">QR disabled</p>
-          <p className="mt-2 text-xs font-semibold text-muted">
-            Already checked in by door staff. This code can&apos;t be reused.
-          </p>
+          <p className="text-sm font-extrabold text-orange">QR unavailable</p>
         </div>
       )}
 
-      {used ? (
-        <p className="mt-4 text-sm font-bold text-orange">Checked in · entry complete</p>
-      ) : (
+      {verified ? (
+        <p className="mt-4 text-sm font-bold text-green">Entry complete</p>
+      ) : rejected ? null : (
         <p className="mt-4 text-sm font-semibold text-muted">Show this at Tribeca entry</p>
       )}
 
