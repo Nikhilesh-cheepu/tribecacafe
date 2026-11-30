@@ -2,12 +2,12 @@
 
 import { Show, SignInButton, UserButton, useUser } from "@clerk/nextjs";
 import { motion } from "framer-motion";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { getAppRole, isStaffUser } from "@/lib/admin";
 import { brand } from "@/lib/brand";
+import { BrandMark } from "./BrandLogo";
 
 function backFor(path: string): { href: string; label: string } | null {
   if (path === "/") return null;
@@ -101,18 +101,8 @@ function NavInner() {
         className="fixed inset-x-0 top-0 z-40"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Image
-              src={brand.logoWhite}
-              alt="Tribeca Cafe"
-              width={32}
-              height={46}
-              className="h-8 w-auto"
-              priority
-            />
-            <span className="text-sm font-bold tracking-tight text-white">
-              tribeca
-            </span>
+          <Link href="/" className="shrink-0" aria-label="Tribeca Cafe home">
+            <BrandMark variant="white" priority />
           </Link>
 
           <nav className="hidden items-center gap-6 md:flex" aria-label="Primary">
@@ -171,20 +161,8 @@ function NavInner() {
               ← {back.label}
             </Link>
           ) : null}
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src={brand.logoWhite}
-              alt="Tribeca Cafe"
-              width={36}
-              height={52}
-              className="h-9 w-auto"
-              priority
-            />
-            {!back ? (
-              <span className="font-display hidden text-sm tracking-wide text-ink sm:inline">
-                Tribeca Cafe
-              </span>
-            ) : null}
+          <Link href="/" className="shrink-0" aria-label="Tribeca Cafe home">
+            <BrandMark variant="white" priority />
           </Link>
         </div>
         <div className="flex items-center gap-2">

@@ -102,75 +102,91 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
     <div className="bg-black text-ink">
       <section
         ref={heroRef}
-        className="relative flex min-h-[62svh] flex-col items-center justify-center overflow-hidden bg-black md:min-h-[70svh]"
+        className="relative bg-black px-0 pb-3 md:pb-4"
       >
-        <motion.div style={{ y: heroY }} className="absolute inset-0 bg-black">
-          {coverIsVideo ? (
-            <video
-              key={coverUrl}
-              ref={videoRef}
-              src={coverUrl}
-              className="h-full w-full scale-105 object-cover"
-              muted={muted}
-              autoPlay
-              loop
-              playsInline
-              preload="auto"
-              aria-label="Tribeca Cafe cover video"
-            />
-          ) : coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={coverUrl}
-              src={coverUrl}
-              alt=""
-              fetchPriority="high"
-              decoding="async"
-              className="h-full w-full scale-105 object-cover"
-            />
-          ) : null}
-          <div className="absolute inset-0 bg-black/20" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/70" />
-        </motion.div>
-
-        {coverIsVideo ? (
-          <button
-            type="button"
-            onClick={toggleMute}
-            aria-label={muted ? "Unmute cover video" : "Mute cover video"}
-            className="absolute right-4 bottom-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 md:right-6 md:bottom-6"
+        <div className="relative overflow-hidden rounded-b-[2rem] shadow-[0_24px_48px_-12px_rgba(255,167,38,0.28),0_12px_32px_-8px_rgba(236,64,122,0.22),0_8px_20px_-6px_rgba(0,0,0,0.65)] md:rounded-b-[2.75rem]">
+          <motion.div
+            style={{ y: heroY }}
+            className="relative flex min-h-[62svh] flex-col items-center justify-center bg-black md:min-h-[70svh]"
           >
-            {muted ? <MuteIcon /> : <UnmuteIcon />}
-          </button>
-        ) : null}
+            <div className="absolute inset-0 bg-black">
+              {coverIsVideo ? (
+                <video
+                  key={coverUrl}
+                  ref={videoRef}
+                  src={coverUrl}
+                  className="h-full w-full scale-105 object-cover"
+                  muted={muted}
+                  autoPlay
+                  loop
+                  playsInline
+                  preload="auto"
+                  aria-label="Tribeca Cafe cover video"
+                />
+              ) : coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={coverUrl}
+                  src={coverUrl}
+                  alt=""
+                  fetchPriority="high"
+                  decoding="async"
+                  className="h-full w-full scale-105 object-cover"
+                />
+              ) : null}
+              <div className="absolute inset-0 bg-black/15" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+            </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-24 pb-12 text-center">
-          <h1 className="text-[clamp(2.1rem,7.5vw,3.6rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-white">
-            {hasTribeca ? (
-              <>
-                {titleParts[0]}
-                <span className="font-display italic font-normal">Tribeca</span>
-                {titleParts.slice(1).join("Tribeca")}
-              </>
-            ) : (
-              content.heroTitle
-            )}
-          </h1>
-          {content.heroSubtitle ? (
-            <p className="mt-2 text-sm font-semibold text-white/55">{content.heroSubtitle}</p>
-          ) : null}
+            {coverIsVideo ? (
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={muted ? "Unmute cover video" : "Mute cover video"}
+                className="absolute right-4 bottom-5 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 md:right-6 md:bottom-7"
+              >
+                {muted ? <MuteIcon /> : <UnmuteIcon />}
+              </button>
+            ) : null}
+
+            <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-24 pb-14 text-center">
+              <h1 className="text-[clamp(2.1rem,7.5vw,3.6rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-white">
+                {hasTribeca ? (
+                  <>
+                    {titleParts[0]}
+                    <span className="font-display italic font-normal">Tribeca</span>
+                    {titleParts.slice(1).join("Tribeca")}
+                  </>
+                ) : (
+                  content.heroTitle
+                )}
+              </h1>
+              {content.heroSubtitle ? (
+                <p className="mt-2 text-sm font-semibold text-white/55">
+                  {content.heroSubtitle}
+                </p>
+              ) : null}
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      <section id="timing" className="border-y border-white/10 bg-bg-2 px-5 py-7 md:px-8 md:py-8">
+      <section id="timing" className="border-b border-white/10 bg-bg-2 px-5 py-6 md:px-8 md:py-7">
         <div className="mx-auto max-w-6xl">
-          <p className="text-[10px] font-extrabold tracking-[0.2em] text-green uppercase">
-            Timing
-          </p>
-          <p className="mt-2 text-sm font-semibold text-white/55">{content.hoursLabel}</p>
-          <p className="mt-0.5 text-xl font-extrabold tracking-tight text-white">
-            {content.hoursOpen}
-          </p>
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
+            <p className="pt-1.5 text-[10px] font-extrabold tracking-[0.2em] text-green uppercase">
+              Timing
+            </p>
+            <div>
+              <p className="text-xl font-extrabold tracking-tight text-white md:text-2xl">
+                {content.hoursOpen}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-white/50">
+                {content.hoursLabel}
+              </p>
+            </div>
+          </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-orange/25 bg-orange/10 px-3.5 py-3">

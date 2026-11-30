@@ -12,6 +12,9 @@ export const brand = {
   red: "#EF5350",
   logoWhite: "/brand/logo-white.png",
   logoBlack: "/brand/logo-black.png",
+  /** Oval mark only (text cropped) — pair with small TRIBECA label in UI */
+  logoMarkWhite: "/brand/logo-mark-white.png",
+  logoMarkBlack: "/brand/logo-mark-black.png",
   name: "Tribeca Cafe",
   shortPlace: "Kompally, Hyderabad",
   address:
