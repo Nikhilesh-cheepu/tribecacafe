@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   defaultSiteContent,
+  galleryItemKind,
   type GalleryItem,
   type SiteContent,
 } from "@/lib/site-content";
@@ -11,6 +12,7 @@ export function AdminContent() {
   const [content, setContent] = useState<SiteContent>(defaultSiteContent());
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     void (async () => {
@@ -47,7 +49,7 @@ export function AdminContent() {
     const res = await fetch("/api/admin/media/upload", { method: "POST", body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Upload failed");
-    return data.url as string;
+    return { url: data.url as string, contentType: String(data.contentType || file.type) };
   }
 
   async function onCoverFile(file: File | null) {
@@ -55,11 +57,11 @@ export function AdminContent() {
     setLoading(true);
     setMsg(null);
     try {
-      const url = await uploadFile(file, "site/cover");
+      const { url, contentType } = await uploadFile(file, "site/cover");
       const next: SiteContent = {
         ...content,
         coverUrl: url,
-        coverType: file.type.startsWith("video/") ? "video" : "image",
+        coverType: contentType.startsWith("video/") ? "video" : "image",
       };
       setContent(next);
       await save(next);
@@ -69,20 +71,27 @@ export function AdminContent() {
     }
   }
 
-  async function addGalleryPhoto(file: File | null) {
-    if (!file) return;
+  async function batchUploadGallery(files: FileList | File[] | null) {
+    if (!files || !files.length) return;
     setLoading(true);
     setMsg(null);
     try {
-      const url = await uploadFile(file, "site/gallery");
-      const item: GalleryItem = {
-        id: `g-${Date.now()}`,
-        url,
-        title: file.name.replace(/\.[^.]+$/, "").slice(0, 24) || "Photo",
-      };
-      const next = { ...content, gallery: [...content.gallery, item] };
+      const added: GalleryItem[] = [];
+      const list = Array.from(files);
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i]!;
+        const { url, contentType } = await uploadFile(file, "site/gallery");
+        added.push({
+          id: `g-${Date.now()}-${i}`,
+          url,
+          title: file.name.replace(/\.[^.]+$/, "").slice(0, 24) || "Media",
+          kind: contentType.startsWith("video/") ? "video" : "image",
+        });
+      }
+      const next = { ...content, gallery: [...content.gallery, ...added] };
       setContent(next);
       await save(next);
+      setMsg(`Added ${added.length} to gallery`);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Upload failed");
       setLoading(false);
@@ -96,9 +105,43 @@ export function AdminContent() {
     }));
   }
 
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (selected.size === content.gallery.length) {
+      setSelected(new Set());
+      return;
+    }
+    setSelected(new Set(content.gallery.map((g) => g.id)));
+  }
+
+  async function batchDeleteSelected() {
+    if (!selected.size) return;
+    if (!confirm(`Delete ${selected.size} gallery item(s)?`)) return;
+    const next = {
+      ...content,
+      gallery: content.gallery.filter((g) => !selected.has(g.id)),
+    };
+    setContent(next);
+    setSelected(new Set());
+    await save(next);
+  }
+
   async function removeGallery(id: string) {
     const next = { ...content, gallery: content.gallery.filter((g) => g.id !== id) };
     setContent(next);
+    setSelected((prev) => {
+      const n = new Set(prev);
+      n.delete(id);
+      return n;
+    });
     await save(next);
   }
 
@@ -195,20 +238,6 @@ export function AdminContent() {
             />
           )
         ) : null}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setContent({
-                ...content,
-                coverType: content.coverType === "video" ? "image" : "video",
-              })
-            }
-            className="rounded-full border border-line px-3 py-1.5 text-[11px] font-extrabold text-ink"
-          >
-            Type: {content.coverType}
-          </button>
-        </div>
         <input
           value={content.coverUrl}
           onChange={(e) => setContent({ ...content, coverUrl: e.target.value })}
@@ -224,40 +253,100 @@ export function AdminContent() {
       </div>
 
       <div className="space-y-3 rounded-2xl border border-line bg-bg-2 p-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] font-extrabold text-muted uppercase">
             Gallery · {content.gallery.length}
           </p>
-          <label className="cursor-pointer rounded-full bg-pink px-3 py-1.5 text-[11px] font-extrabold text-white">
-            Add photo
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => void addGalleryPhoto(e.target.files?.[0] || null)}
-            />
-          </label>
-        </div>
-        <ul className="space-y-2">
-          {content.gallery.map((g) => (
-            <li key={g.id} className="flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={g.url} alt="" className="h-12 w-16 rounded-lg object-cover" />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={toggleSelectAll}
+              className="rounded-full border border-line px-3 py-1.5 text-[11px] font-extrabold text-ink"
+            >
+              {selected.size === content.gallery.length && content.gallery.length
+                ? "Clear select"
+                : "Select all"}
+            </button>
+            <button
+              type="button"
+              disabled={!selected.size || loading}
+              onClick={() => void batchDeleteSelected()}
+              className="rounded-full border border-red/40 px-3 py-1.5 text-[11px] font-extrabold text-red disabled:opacity-40"
+            >
+              Delete selected ({selected.size})
+            </button>
+            <label className="cursor-pointer rounded-full bg-pink px-3 py-1.5 text-[11px] font-extrabold text-white">
+              Batch upload
               <input
-                value={g.title}
-                onChange={(e) => updateGalleryTitle(g.id, e.target.value)}
-                className="min-w-0 flex-1 rounded-xl border border-line bg-bg px-2 py-2 text-xs text-ink"
+                type="file"
+                accept="image/*,video/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void batchUploadGallery(e.target.files);
+                  e.target.value = "";
+                }}
               />
-              <button
-                type="button"
-                onClick={() => void removeGallery(g.id)}
-                className="rounded-full px-2 py-1 text-[11px] font-extrabold text-red"
+            </label>
+          </div>
+        </div>
+        <p className="text-[11px] font-semibold text-muted">
+          Photos or videos · shown in the same 13:9 gallery frames on the home page. Max 4.5MB each.
+        </p>
+
+        <div className="grid grid-cols-2 gap-2">
+          {content.gallery.map((g) => {
+            const kind = galleryItemKind(g);
+            const on = selected.has(g.id);
+            return (
+              <div
+                key={g.id}
+                className={`overflow-hidden rounded-xl border ${
+                  on ? "border-pink" : "border-line"
+                } bg-bg`}
               >
-                Del
-              </button>
-            </li>
-          ))}
-        </ul>
+                <button
+                  type="button"
+                  onClick={() => toggleSelect(g.id)}
+                  className="relative block aspect-[13/9] w-full"
+                >
+                  {kind === "video" ? (
+                    <video
+                      src={g.url}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      muted
+                      playsInline
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={g.url}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-extrabold text-white">
+                    {on ? "✓" : kind}
+                  </span>
+                </button>
+                <div className="flex items-center gap-1 p-1.5">
+                  <input
+                    value={g.title}
+                    onChange={(e) => updateGalleryTitle(g.id, e.target.value)}
+                    className="min-w-0 flex-1 rounded-lg border border-line bg-bg-2 px-2 py-1 text-[11px] text-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void removeGallery(g.id)}
+                    className="rounded-full px-2 py-1 text-[10px] font-extrabold text-red"
+                  >
+                    Del
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <button
