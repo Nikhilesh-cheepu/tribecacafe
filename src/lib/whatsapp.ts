@@ -14,6 +14,8 @@ export function ticketWhatsAppMessage(opts: {
   return [
     `Tribeca Cafe · your ticket`,
     ``,
+    `Hi ${opts.name},`,
+    ``,
     `Event: ${opts.eventLabel}`,
     `Code: ${opts.code}`,
     ``,

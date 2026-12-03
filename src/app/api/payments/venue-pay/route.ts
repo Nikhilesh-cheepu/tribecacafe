@@ -9,6 +9,7 @@ import {
   attachCashfreeToVenueOrder,
   getOrderById,
 } from "@/lib/tickets-db";
+import { db } from "@/prisma/db";
 import { orderLabel } from "@/lib/tickets";
 
 /**
@@ -74,6 +75,8 @@ export async function POST(req: Request) {
   const wa = (order.whatsapp || order.phone || "").replace(/\D/g, "").slice(-10);
   const base = appBaseUrl();
   const label = orderLabel(order.ticketType);
+  const tix = await db.orm.public.Ticket.where({ orderId }).all();
+  const guestName = tix.find((t) => t.holderName)?.holderName?.trim() || undefined;
 
   try {
     const cashfree = getCashfree();
@@ -85,6 +88,7 @@ export async function POST(req: Request) {
       customer_details: {
         customer_id: cashfreeCustomerId(order.clerkUserId || `venue_${orderId}`),
         customer_phone: wa || "9999999999",
+        ...(guestName ? { customer_name: guestName } : {}),
       },
       order_meta: {
         return_url: `${base}/checkout/success?order_id=${encodeURIComponent(cashfreeOrderId)}`,

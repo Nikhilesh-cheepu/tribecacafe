@@ -6,6 +6,7 @@ import {
   listPendingOrders,
   rejectPendingOrder,
 } from "@/lib/tickets-db";
+import { db } from "@/prisma/db";
 import { orderLabel } from "@/lib/tickets";
 import { selfSaveWhatsAppLink, ticketWhatsAppMessage } from "@/lib/whatsapp";
 import { ticketVerifyUrl } from "@/lib/qr";
@@ -27,20 +28,27 @@ export async function GET() {
   }
 
   const pending = await listPendingOrders();
-  return NextResponse.json({
-    orders: pending.map((o) => ({
-      id: o.id,
-      ticketType: o.ticketType,
-      eventLabel: orderLabel(o.ticketType),
-      amount: o.amountPaise / 100,
-      whatsapp: o.whatsapp,
-      utr: o.utr,
-      paymentProofUrl: o.paymentProofUrl,
-      paymentNote: "paymentNote" in o ? (o as { paymentNote?: string | null }).paymentNote : null,
-      createdAt: o.createdAt,
-      clerkUserId: o.clerkUserId,
-    })),
-  });
+  const orders = await Promise.all(
+    pending.map(async (o) => {
+      const tix = await db.orm.public.Ticket.where({ orderId: o.id }).all();
+      const holderName = tix.find((t) => t.holderName)?.holderName?.trim() || null;
+      return {
+        id: o.id,
+        ticketType: o.ticketType,
+        eventLabel: orderLabel(o.ticketType),
+        amount: o.amountPaise / 100,
+        whatsapp: o.whatsapp,
+        holderName,
+        utr: o.utr,
+        paymentProofUrl: o.paymentProofUrl,
+        paymentNote:
+          "paymentNote" in o ? (o as { paymentNote?: string | null }).paymentNote : null,
+        createdAt: o.createdAt,
+        clerkUserId: o.clerkUserId,
+      };
+    }),
+  );
+  return NextResponse.json({ orders });
 }
 
 export async function POST(req: Request) {
@@ -66,8 +74,10 @@ export async function POST(req: Request) {
   if (result.codes[0] && result.whatsapp) {
     const code = result.codes[0];
     const ticketPageUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/ticket/${code}`;
+    const tix = await db.orm.public.Ticket.where({ orderId }).all();
+    const guestName = tix.find((t) => t.holderName)?.holderName?.trim() || "Guest";
     const message = ticketWhatsAppMessage({
-      name: "Guest",
+      name: guestName,
       code,
       eventLabel: result.eventLabel,
       ticketPageUrl,

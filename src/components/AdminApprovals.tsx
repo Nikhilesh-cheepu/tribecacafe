@@ -8,6 +8,7 @@ type PendingOrder = {
   eventLabel: string;
   amount: number;
   whatsapp?: string | null;
+  holderName?: string | null;
   utr?: string | null;
   paymentProofUrl?: string | null;
   paymentNote?: string | null;
@@ -77,6 +78,9 @@ export function AdminApprovals() {
             className="rounded-[1.25rem] border border-line bg-bg-2 p-4"
           >
             <p className="font-display text-xl text-ink">{o.eventLabel}</p>
+            {o.holderName ? (
+              <p className="mt-1 text-sm font-bold text-ink">Guest · {o.holderName}</p>
+            ) : null}
             <p className="mt-1 text-sm font-bold text-green">₹{o.amount}</p>
             {o.whatsapp ? (
               <p className="mt-2 text-sm font-semibold text-muted">WA · {o.whatsapp}</p>

@@ -78,6 +78,7 @@ function CheckoutBody() {
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const admin = isAdminUser(user);
+  const [guestName, setGuestName] = useState("");
   const [phone, setPhone] = useState("");
   const [qty, setQty] = useState(initialQty);
   const [loading, setLoading] = useState(false);
@@ -131,12 +132,23 @@ function CheckoutBody() {
     return data as { paid: boolean; status: string };
   }
 
-  async function onPayOnline() {
+  function validateGuestFields() {
+    const name = guestName.trim().replace(/\s+/g, " ");
     const digits = phone.replace(/\D/g, "");
+    if (name.length < 2) {
+      setError("Enter your name");
+      return null;
+    }
     if (digits.length < 10) {
       setError("Enter WhatsApp number");
-      return;
+      return null;
     }
+    return { name, wa: digits.slice(-10) };
+  }
+
+  async function onPayOnline() {
+    const fields = validateGuestFields();
+    if (!fields) return;
     setLoading(true);
     setError(null);
     try {
@@ -145,7 +157,8 @@ function CheckoutBody() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ticketType: ticketId,
-          whatsapp: digits.slice(-10),
+          holderName: fields.name,
+          whatsapp: fields.wa,
           quantity: qty,
         }),
       });
@@ -188,11 +201,8 @@ function CheckoutBody() {
   }
 
   async function onPayAtVenue() {
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 10) {
-      setError("Enter WhatsApp number");
-      return;
-    }
+    const fields = validateGuestFields();
+    if (!fields) return;
     setLoading(true);
     setError(null);
     try {
@@ -201,7 +211,8 @@ function CheckoutBody() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ticketType: ticketId,
-          whatsapp: digits.slice(-10),
+          holderName: fields.name,
+          whatsapp: fields.wa,
           quantity: qty,
         }),
       });
@@ -324,6 +335,19 @@ function CheckoutBody() {
             {cartTicketCount(ticket.cart) === 1 ? "" : "s"} in this order
           </p>
         )}
+
+        <label className="mt-3 block">
+          <span className="text-[10px] font-bold tracking-wide text-pink uppercase">
+            Your name
+          </span>
+          <input
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            placeholder="Name on ticket"
+            autoComplete="name"
+            className="mt-1.5 w-full rounded-xl border border-line bg-bg-2 px-3 py-2.5 text-sm text-ink outline-none focus:border-pink"
+          />
+        </label>
 
         <label className="mt-3 block">
           <span className="text-[10px] font-bold tracking-wide text-green uppercase">

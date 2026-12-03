@@ -3,12 +3,7 @@ import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { createPendingUpiOrder } from "@/lib/tickets-db";
 import { isTicketOptionId } from "@/lib/tickets";
-
-function normalizeWa(raw: string) {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length < 10) return null;
-  return digits.slice(-10);
-}
+import { normalizeGuestName, normalizeWa } from "@/lib/guest-contact";
 
 export async function POST(req: Request) {
   const { userId } = await auth();
@@ -23,6 +18,7 @@ export async function POST(req: Request) {
 
   const ticketType = form.get("ticketType");
   const wa = normalizeWa(String(form.get("whatsapp") || ""));
+  const holderName = normalizeGuestName(form.get("holderName") ?? form.get("name"));
   const utr = String(form.get("utr") || "")
     .trim()
     .replace(/\s+/g, "");
@@ -31,6 +27,9 @@ export async function POST(req: Request) {
 
   if (!isTicketOptionId(ticketType) || !wa) {
     return NextResponse.json({ error: "Need ticket + valid WhatsApp" }, { status: 400 });
+  }
+  if (!holderName) {
+    return NextResponse.json({ error: "Need your name" }, { status: 400 });
   }
   if (utr.length < 6) {
     return NextResponse.json(
@@ -68,10 +67,12 @@ export async function POST(req: Request) {
     const order = await createPendingUpiOrder({
       ticketType,
       whatsapp: wa,
+      holderName,
       clerkUserId: userId,
       quantity: 1,
       utr,
       paymentProofUrl,
+      paymentNote: note,
     });
 
     return NextResponse.json({

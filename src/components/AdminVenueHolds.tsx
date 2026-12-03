@@ -9,6 +9,7 @@ type VenueOrder = {
   status: string;
   paid: boolean;
   whatsapp?: string | null;
+  holderName?: string | null;
   codes: string[];
   createdAt: string;
   payUrl: string;
@@ -121,6 +122,9 @@ export function AdminVenueHolds() {
               className="rounded-[1.25rem] border border-line bg-bg-2 p-4"
             >
               <p className="font-display text-xl text-ink">{o.eventLabel}</p>
+              {o.holderName ? (
+                <p className="mt-1 text-sm font-bold text-ink">Guest · {o.holderName}</p>
+              ) : null}
               <p className="mt-1 text-sm font-bold text-green">₹{o.amount}</p>
               {o.whatsapp ? (
                 <p className="mt-2 text-sm font-semibold text-muted">WA · {o.whatsapp}</p>
@@ -181,6 +185,9 @@ export function AdminVenueHolds() {
                 <p className="font-display text-xl text-ink">{o.eventLabel}</p>
                 <p className="text-sm font-extrabold text-green">₹{o.amount}</p>
               </div>
+              {o.holderName ? (
+                <p className="mt-1 text-sm font-bold text-ink">Guest · {o.holderName}</p>
+              ) : null}
               {o.whatsapp ? (
                 <p className="mt-2 text-sm font-semibold text-muted">WA · {o.whatsapp}</p>
               ) : null}

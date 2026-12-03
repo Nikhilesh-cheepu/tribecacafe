@@ -31,9 +31,14 @@ function payPageUrl(orderId: string) {
   return `${appBaseUrl()}/pay/${encodeURIComponent(orderId)}`;
 }
 
-function waTicketLink(whatsapp: string, eventLabel: string, code: string) {
+function waTicketLink(
+  whatsapp: string,
+  eventLabel: string,
+  code: string,
+  guestName?: string | null,
+) {
   const message = ticketWhatsAppMessage({
-    name: "Guest",
+    name: guestName?.trim() || "Guest",
     code,
     eventLabel,
     ticketPageUrl: ticketPageUrl(code),
@@ -72,6 +77,7 @@ export async function GET() {
       status: o.status,
       paid: o.paid,
       whatsapp: o.whatsapp,
+      holderName: o.holderName,
       codes: o.codes,
       createdAt:
         o.createdAt instanceof Date
@@ -133,7 +139,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({
       ok: true,
-      waLink: waTicketLink(target.whatsapp, target.eventLabel, code),
+      waLink: waTicketLink(target.whatsapp, target.eventLabel, code, target.holderName),
     });
   }
 
@@ -143,7 +149,13 @@ export async function POST(req: Request) {
 
     let waLink: string | null = null;
     if (result.whatsapp && result.codes[0]) {
-      waLink = waTicketLink(result.whatsapp, result.eventLabel, result.codes[0]);
+      const row = bookings.find((b) => b.id === orderId);
+      waLink = waTicketLink(
+        result.whatsapp,
+        result.eventLabel,
+        result.codes[0],
+        row?.holderName,
+      );
     }
     return NextResponse.json({ ...result, waLink });
   }

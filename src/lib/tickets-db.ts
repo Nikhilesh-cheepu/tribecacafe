@@ -1,6 +1,32 @@
 import { randomUUID } from "crypto";
 import { db } from "@/prisma/db";
 import { buildTicketCode, ticketVerifyUrl } from "@/lib/qr";
+
+function guestNameOnOrder(name: string) {
+  const t = name.trim();
+  return t.length ? t : null;
+}
+
+function ticketContactFields(input: {
+  whatsapp: string | null | undefined;
+  holderName?: string | null;
+}) {
+  return {
+    whatsapp: input.whatsapp ?? null,
+    holderName: input.holderName?.trim() || null,
+  };
+}
+
+function holderNameFromPendingOrder(order: {
+  paymentNote?: string | null;
+  tickets?: Array<{ holderName?: string | null }>;
+}): string | null {
+  const fromTix = order.tickets?.find((t) => t.holderName)?.holderName;
+  if (fromTix?.trim()) return fromTix.trim();
+  const note = order.paymentNote?.trim();
+  if (note && note.length >= 2) return note;
+  return null;
+}
 import {
   DONATION_TICKET_TYPE,
   isDonationOrder,
@@ -24,6 +50,7 @@ export type OrderStatus =
 export async function createCashfreePendingOrder(input: {
   ticketType: string;
   whatsapp: string;
+  holderName: string;
   clerkUserId: string;
   quantity?: number;
   cashfreeOrderId: string;
@@ -45,6 +72,7 @@ export async function createCashfreePendingOrder(input: {
     amountPaise,
     status: "pending",
     cashfreeOrderId: input.cashfreeOrderId,
+    paymentNote: guestNameOnOrder(input.holderName),
   });
 
   return {
@@ -150,6 +178,10 @@ export async function fulfillCashfreePaidOrder(input: {
     } else {
       for (let i = 0; i < order.quantity; i++) keys.push(order.ticketType);
     }
+    const holderName = holderNameFromPendingOrder({
+      paymentNote: order.paymentNote,
+      tickets: existing,
+    });
     for (const eventKey of keys) {
       const code = buildTicketCode();
       const qrPayload = ticketVerifyUrl(code);
@@ -158,9 +190,9 @@ export async function fulfillCashfreePaidOrder(input: {
         orderId: order.id,
         code,
         eventKey,
-        whatsapp: order.whatsapp,
         qrPayload,
         checkedIn: false,
+        ...ticketContactFields({ whatsapp: order.whatsapp, holderName }),
       });
       codes.push(code);
     }
@@ -186,6 +218,7 @@ export async function fulfillCashfreePaidOrder(input: {
 export async function createVenueBooking(input: {
   ticketType: string;
   whatsapp: string;
+  holderName: string;
   clerkUserId: string;
   quantity?: number;
   /** Override charged amount (e.g. admin ₹1). */
@@ -226,9 +259,12 @@ export async function createVenueBooking(input: {
       orderId,
       code,
       eventKey: input.ticketType,
-      whatsapp: input.whatsapp,
       qrPayload,
       checkedIn: false,
+      ...ticketContactFields({
+        whatsapp: input.whatsapp,
+        holderName: input.holderName,
+      }),
     });
     codes.push(code);
   }
@@ -245,6 +281,7 @@ export async function createVenueBooking(input: {
 export async function createPendingUpiOrder(input: {
   ticketType: string;
   whatsapp: string;
+  holderName: string;
   clerkUserId: string;
   quantity?: number;
   utr: string;
@@ -268,7 +305,25 @@ export async function createPendingUpiOrder(input: {
     cashfreeOrderId: ref,
     utr: input.utr,
     paymentProofUrl: input.paymentProofUrl ?? null,
+    paymentNote: input.paymentNote ?? null,
   });
+
+  for (let i = 0; i < quantity; i++) {
+    const code = buildTicketCode();
+    const qrPayload = ticketVerifyUrl(code);
+    await db.orm.public.Ticket.create({
+      id: randomUUID(),
+      orderId,
+      code,
+      eventKey: input.ticketType,
+      qrPayload,
+      checkedIn: false,
+      ...ticketContactFields({
+        whatsapp: input.whatsapp,
+        holderName: input.holderName,
+      }),
+    });
+  }
 
   return {
     orderId,
@@ -292,6 +347,7 @@ export type VenueBookingRow = {
   amountRupees: number;
   status: string;
   whatsapp: string | null;
+  holderName: string | null;
   codes: string[];
   createdAt: Date;
   paid: boolean;
@@ -323,6 +379,7 @@ export async function listVenueBookings(): Promise<VenueBookingRow[]> {
       amountRupees: order.amountPaise / 100,
       status: order.status,
       whatsapp: order.whatsapp ?? order.phone ?? null,
+      holderName: tix.find((t) => t.holderName)?.holderName?.trim() || null,
       codes: tix.map((t) => t.code),
       createdAt: order.createdAt,
       paid: order.status === "paid",
@@ -412,6 +469,7 @@ export async function approvePendingOrder(orderId: string) {
     };
   }
 
+  const holderName = existing.find((t) => t.holderName)?.holderName?.trim() || null;
   const codes: string[] = [];
   for (let i = 0; i < order.quantity; i++) {
     const code = buildTicketCode();
@@ -421,9 +479,9 @@ export async function approvePendingOrder(orderId: string) {
       orderId: order.id,
       code,
       eventKey: order.ticketType,
-      whatsapp: order.whatsapp,
       qrPayload,
       checkedIn: false,
+      ...ticketContactFields({ whatsapp: order.whatsapp, holderName }),
     });
     codes.push(code);
   }
@@ -436,6 +494,7 @@ export async function approvePendingOrder(orderId: string) {
     codes,
     eventLabel: ticketLabel(order.ticketType ),
     whatsapp: order.whatsapp,
+    holderName,
     alreadyIssued: false,
   };
 }

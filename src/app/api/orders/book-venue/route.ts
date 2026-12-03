@@ -10,12 +10,7 @@ import {
   ticketPrice,
 } from "@/lib/tickets";
 import { createVenueBooking } from "@/lib/tickets-db";
-
-function normalizeWa(raw: string) {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length < 10) return null;
-  return digits.slice(-10);
-}
+import { normalizeGuestName, normalizeWa } from "@/lib/guest-contact";
 
 export async function POST(req: Request) {
   const { userId } = await auth();
@@ -26,12 +21,16 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const ticketType = body?.ticketType;
   const wa = normalizeWa(String(body?.whatsapp || body?.phone || ""));
+  const holderName = normalizeGuestName(body?.holderName ?? body?.name);
 
   if (!isTicketOptionId(ticketType) || !wa) {
     return NextResponse.json(
       { error: "Need ticket + WhatsApp number" },
       { status: 400 },
     );
+  }
+  if (!holderName) {
+    return NextResponse.json({ error: "Need your name" }, { status: 400 });
   }
 
   try {
@@ -54,6 +53,7 @@ export async function POST(req: Request) {
     const booked = await createVenueBooking({
       ticketType,
       whatsapp: wa,
+      holderName,
       clerkUserId: userId,
       quantity,
       amountPaise: payPrice * 100,

@@ -17,12 +17,7 @@ import {
   ticketPrice,
 } from "@/lib/tickets";
 import { createCashfreePendingOrder } from "@/lib/tickets-db";
-
-function normalizeWa(raw: string) {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length < 10) return null;
-  return digits.slice(-10);
-}
+import { normalizeGuestName, normalizeWa } from "@/lib/guest-contact";
 
 export async function POST(req: Request) {
   const { userId } = await auth();
@@ -33,6 +28,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const ticketType = body?.ticketType;
   const wa = normalizeWa(String(body?.whatsapp || body?.phone || ""));
+  const holderName = normalizeGuestName(body?.holderName ?? body?.name);
   const cart = typeof ticketType === "string" ? parseCart(ticketType) : null;
   const quantity = cart
     ? cartTicketCount(cart)
@@ -48,6 +44,9 @@ export async function POST(req: Request) {
   }
   if (!wa) {
     return NextResponse.json({ error: "Need WhatsApp number" }, { status: 400 });
+  }
+  if (!holderName) {
+    return NextResponse.json({ error: "Need your name" }, { status: 400 });
   }
 
   const catalog = await listLiveEvents();
@@ -72,6 +71,7 @@ export async function POST(req: Request) {
     const booked = await createCashfreePendingOrder({
       ticketType,
       whatsapp: wa,
+      holderName,
       clerkUserId: userId,
       quantity,
       cashfreeOrderId,
@@ -90,6 +90,7 @@ export async function POST(req: Request) {
       customer_details: {
         customer_id: cashfreeCustomerId(userId),
         customer_phone: wa,
+        customer_name: holderName,
       },
       order_meta: {
         return_url: `${base}/checkout/success`,
