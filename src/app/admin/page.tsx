@@ -37,7 +37,7 @@ function AdminInner() {
   const params = useSearchParams();
   const staff = isStaffUser(user);
   const admin = isAdminUser(user);
-  const [tab, setTab] = useState<AdminTab>("door");
+  const [tab, setTab] = useState<AdminTab>("sales");
   const [menuOpen, setMenuOpen] = useState(false);
   const [code, setCode] = useState(params.get("code") || "");
   const [info, setInfo] = useState<TicketInfo | null>(null);
@@ -49,6 +49,8 @@ function AdminInner() {
   const [rejectReason, setRejectReason] = useState("");
   const [rejectPin, setRejectPin] = useState("");
   const [scanReset, setScanReset] = useState(0);
+  /** Camera stays off until staff taps Start — avoids permission spam on admin open. */
+  const [cameraOn, setCameraOn] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   function resetDoor(nextMsg?: string) {
@@ -60,6 +62,15 @@ function AdminInner() {
     setCode("");
     setScanReset((n) => n + 1);
     setMsg(nextMsg ?? null);
+  }
+
+  function goTab(next: AdminTab) {
+    setTab(next);
+    setMenuOpen(false);
+    if (next !== "door") {
+      setCameraOn(false);
+      resetDoor();
+    }
   }
 
   const lookup = useCallback(async (raw: string) => {
@@ -96,12 +107,16 @@ function AdminInner() {
 
   useEffect(() => {
     const q = params.get("code");
-    if (q) void lookup(q);
+    if (!q) return;
+    setTab("door");
+    setCameraOn(false);
+    void lookup(q);
   }, [params, lookup]);
 
   useEffect(() => {
     if (!admin && (tab === "events" || tab === "content")) {
-      setTab("door");
+      setTab("sales");
+      setCameraOn(false);
     }
   }, [admin, tab]);
 
@@ -279,9 +294,11 @@ function AdminInner() {
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      setTab(item.id);
-                      setMenuOpen(false);
-                      if (item.id === "door") resetDoor();
+                      if (item.id === "door") {
+                        resetDoor();
+                        setCameraOn(false);
+                      }
+                      goTab(item.id);
                     }}
                     className={`block w-full px-3.5 py-2.5 text-left text-sm font-bold transition ${
                       tab === item.id
@@ -296,8 +313,8 @@ function AdminInner() {
                   type="button"
                   onClick={() => {
                     setManualOpen(true);
-                    setTab("door");
-                    setMenuOpen(false);
+                    setCameraOn(false);
+                    goTab("door");
                   }}
                   className="block w-full border-t border-line px-3.5 py-2.5 text-left text-sm font-bold text-muted hover:bg-white/5 hover:text-ink"
                 >
@@ -316,11 +333,46 @@ function AdminInner() {
 
         {tab === "door" ? (
           <>
-            <QrScanner
-              onScan={(c) => void lookup(c)}
-              active={!reviewing}
-              resetKey={scanReset}
-            />
+            {cameraOn && !reviewing ? (
+              <div className="space-y-2">
+                <QrScanner
+                  onScan={(c) => void lookup(c)}
+                  active
+                  resetKey={scanReset}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCameraOn(false)}
+                  className="w-full rounded-full border border-line px-4 py-2.5 text-xs font-extrabold text-ink"
+                >
+                  Stop camera
+                </button>
+              </div>
+            ) : !reviewing ? (
+              <div className="rounded-2xl border border-line bg-bg-2 px-4 py-8 text-center">
+                <p className="font-display text-2xl text-ink">Door scan</p>
+                <p className="mt-2 text-sm font-semibold text-muted">
+                  Camera stays off until you start it — use menu for Sales, Venue pay, and more.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualOpen(false);
+                    setCameraOn(true);
+                  }}
+                  className="mt-5 w-full rounded-full bg-green px-4 py-3.5 text-sm font-extrabold text-black"
+                >
+                  Start camera
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(true)}
+                  className="mt-2 w-full rounded-full border border-line px-4 py-3 text-sm font-extrabold text-ink"
+                >
+                  Enter code instead
+                </button>
+              </div>
+            ) : null}
 
             {manualOpen ? (
               <div className="mt-3 flex gap-2">
