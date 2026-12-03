@@ -285,6 +285,114 @@ export async function listPendingOrders() {
   );
 }
 
+export type VenueBookingRow = {
+  id: string;
+  ticketType: string;
+  eventLabel: string;
+  amountRupees: number;
+  status: string;
+  whatsapp: string | null;
+  codes: string[];
+  createdAt: Date;
+  paid: boolean;
+};
+
+/** Pay-at-venue holds + door-paid venue bookings (cashfreeOrderId still venue_*). */
+export async function listVenueBookings(): Promise<VenueBookingRow[]> {
+  const all = await db.orm.public.Order.all();
+  const venueish = all.filter((o) => {
+    if (isDonationOrder(o.ticketType)) return false;
+    if (o.status === "pay_at_venue") return true;
+    if (
+      o.status === "paid" &&
+      typeof o.cashfreeOrderId === "string" &&
+      o.cashfreeOrderId.startsWith("venue_")
+    ) {
+      return true;
+    }
+    return false;
+  });
+
+  const rows: VenueBookingRow[] = [];
+  for (const order of venueish) {
+    const tix = await db.orm.public.Ticket.where({ orderId: order.id }).all();
+    rows.push({
+      id: order.id,
+      ticketType: order.ticketType,
+      eventLabel: orderLabel(order.ticketType),
+      amountRupees: order.amountPaise / 100,
+      status: order.status,
+      whatsapp: order.whatsapp ?? order.phone ?? null,
+      codes: tix.map((t) => t.code),
+      createdAt: order.createdAt,
+      paid: order.status === "paid",
+    });
+  }
+
+  return rows.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+}
+
+export async function getOrderById(orderId: string) {
+  return db.orm.public.Order.where({ id: orderId }).first();
+}
+
+/** Mark a whole venue order paid (all tickets under it). */
+export async function markOrderPaid(orderId: string) {
+  const order = await db.orm.public.Order.where({ id: orderId }).first();
+  if (!order) return { ok: false as const, error: "Order not found" };
+  if (order.status === "paid") {
+    const tix = await db.orm.public.Ticket.where({ orderId }).all();
+    return {
+      ok: true as const,
+      alreadyPaid: true,
+      orderId,
+      codes: tix.map((t) => t.code),
+      eventLabel: orderLabel(order.ticketType),
+      whatsapp: order.whatsapp ?? order.phone ?? null,
+      amountRupees: order.amountPaise / 100,
+    };
+  }
+  if (order.status !== "pay_at_venue" && order.status !== "pending_review") {
+    return { ok: false as const, error: `Order is ${order.status}` };
+  }
+  await db.orm.public.Order.where({ id: orderId }).update({ status: "paid" });
+  const tix = await db.orm.public.Ticket.where({ orderId }).all();
+  return {
+    ok: true as const,
+    alreadyPaid: false,
+    orderId,
+    codes: tix.map((t) => t.code),
+    eventLabel: orderLabel(order.ticketType),
+    whatsapp: order.whatsapp ?? order.phone ?? null,
+    amountRupees: order.amountPaise / 100,
+  };
+}
+
+/** Attach a real Cashfree order id to an unpaid venue hold (for online pay link). */
+export async function attachCashfreeToVenueOrder(
+  orderId: string,
+  cashfreeOrderId: string,
+) {
+  const order = await db.orm.public.Order.where({ id: orderId }).first();
+  if (!order) return { ok: false as const, error: "Order not found" };
+  if (order.status === "paid") {
+    return { ok: false as const, error: "Already paid" };
+  }
+  if (order.status !== "pay_at_venue") {
+    return { ok: false as const, error: `Order is ${order.status}` };
+  }
+  await db.orm.public.Order.where({ id: orderId }).update({
+    cashfreeOrderId,
+  });
+  return {
+    ok: true as const,
+    order,
+    amountRupees: order.amountPaise / 100,
+  };
+}
+
 export async function approvePendingOrder(orderId: string) {
   const order = await db.orm.public.Order.where({ id: orderId }).first();
   if (!order) return { ok: false as const, error: "Order not found" };

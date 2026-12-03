@@ -6,9 +6,6 @@ import { fulfillCashfreePaidOrder } from "@/lib/tickets-db";
 
 export async function POST(req: Request) {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Login required" }, { status: 401 });
-  }
 
   const body = await req.json().catch(() => null);
   const orderId = String(body?.orderId || body?.cashfreeOrderId || "").trim();
@@ -23,8 +20,19 @@ export async function POST(req: Request) {
   if (!local) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
-  if (local.clerkUserId && local.clerkUserId !== userId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const venueOnline =
+    typeof local.cashfreeOrderId === "string" &&
+    local.cashfreeOrderId.startsWith("tc_venue_");
+
+  // Venue WhatsApp pay links may open without a Clerk session; allow verify there.
+  if (!venueOnline) {
+    if (!userId) {
+      return NextResponse.json({ error: "Login required" }, { status: 401 });
+    }
+    if (local.clerkUserId && local.clerkUserId !== userId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   }
   if (!local.cashfreeOrderId) {
     return NextResponse.json({ error: "Not a Cashfree order" }, { status: 400 });

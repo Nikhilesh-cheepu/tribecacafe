@@ -9,6 +9,7 @@ import { AdminApprovals } from "@/components/AdminApprovals";
 import { AdminContent } from "@/components/AdminContent";
 import { AdminSales } from "@/components/AdminSales";
 import { AdminTickets } from "@/components/AdminTickets";
+import { AdminVenueHolds } from "@/components/AdminVenueHolds";
 import { Nav } from "@/components/Nav";
 import { QrScanner } from "@/components/QrScanner";
 import { isAdminUser, isStaffUser, parseTicketCodeFromScan } from "@/lib/admin";
@@ -28,7 +29,7 @@ type TicketInfo = {
   rejectReason?: string | null;
 };
 
-type AdminTab = "door" | "approvals" | "sales" | "events" | "content";
+type AdminTab = "door" | "approvals" | "venue" | "sales" | "events" | "content";
 type DoorStage = "scan" | "review";
 
 function AdminInner() {
@@ -232,6 +233,7 @@ function AdminInner() {
     [
       { id: "door" as const, label: "Scan tickets" },
       { id: "approvals" as const, label: "Approvals" },
+      { id: "venue" as const, label: "Venue pay" },
       { id: "sales" as const, label: "Sales" },
       ...(admin
         ? [
@@ -252,11 +254,13 @@ function AdminInner() {
               ? "Scan"
               : tab === "approvals"
                 ? "Approvals"
-                : tab === "sales"
-                  ? "Sales"
-                  : tab === "events"
-                    ? "Events"
-                    : "Content"}
+                : tab === "venue"
+                  ? "Venue pay"
+                  : tab === "sales"
+                    ? "Sales"
+                    : tab === "events"
+                      ? "Events"
+                      : "Content"}
           </p>
           <div className="relative" ref={menuRef}>
             <button
@@ -305,6 +309,7 @@ function AdminInner() {
         </div>
 
         {tab === "approvals" ? <AdminApprovals /> : null}
+        {tab === "venue" ? <AdminVenueHolds /> : null}
         {tab === "sales" ? <AdminSales /> : null}
         {tab === "events" && admin ? <AdminTickets /> : null}
         {tab === "content" && admin ? <AdminContent /> : null}

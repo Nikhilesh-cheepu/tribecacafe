@@ -23,3 +23,26 @@ export function ticketWhatsAppMessage(opts: {
     `Show this QR at entry. Seat team will scan it.`,
   ].join("\n");
 }
+
+/** Nudge unpaid venue-hold guests to pay online. */
+export function venuePaymentWhatsAppMessage(opts: {
+  eventLabel: string;
+  amountRupees: number;
+  payUrl: string;
+  ticketPageUrl?: string | null;
+}) {
+  const lines = [
+    `Tribeca Cafe · payment pending`,
+    ``,
+    `Event: ${opts.eventLabel}`,
+    `Amount: ₹${opts.amountRupees}`,
+    ``,
+    `Pay online here:`,
+    opts.payUrl,
+  ];
+  if (opts.ticketPageUrl) {
+    lines.push(``, `Your ticket (after payment):`, opts.ticketPageUrl);
+  }
+  lines.push(``, `See you at Tribeca Cafe, Kompally.`);
+  return lines.join("\n");
+}
