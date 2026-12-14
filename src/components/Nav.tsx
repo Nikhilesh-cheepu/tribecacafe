@@ -15,6 +15,7 @@ function backFor(path: string): { href: string; label: string } | null {
   if (path.startsWith("/ticket/")) return { href: "/tickets?tab=mine", label: "Tickets" };
   if (path.startsWith("/my-tickets")) return { href: "/tickets", label: "Tickets" };
   if (path.startsWith("/visit")) return { href: "/", label: "Home" };
+  if (path.startsWith("/loyalty")) return { href: "/", label: "Home" };
   return { href: "/", label: "Home" };
 }
 
@@ -111,6 +112,7 @@ function NavInner() {
               { href: "/#tickets", label: "Events" },
               { href: "/#gallery", label: "Gallery" },
               { href: "/visit", label: "Visit" },
+              { href: "/loyalty", label: "Loyalty" },
             ].map((item) => (
               <Link
                 key={item.href}

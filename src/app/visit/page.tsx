@@ -190,7 +190,10 @@ export default function VisitPage() {
           </dl>
         </section>
 
-        <p className="mt-10 text-center text-sm font-bold">
+        <p className="mt-10 flex flex-wrap items-center justify-center gap-4 text-sm font-bold">
+          <Link href="/loyalty" className="text-cinema-yellow transition hover:text-ink">
+            Loyalty punch card
+          </Link>
           <Link href="/" className="text-muted transition hover:text-ink">
             ← Back home
           </Link>

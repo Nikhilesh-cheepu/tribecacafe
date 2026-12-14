@@ -15,7 +15,8 @@ function FooterInner() {
     path.startsWith("/sign-in") ||
     path.startsWith("/sign-up") ||
     path.startsWith("/donate") ||
-    path.startsWith("/account")
+    path.startsWith("/account") ||
+    path.startsWith("/loyalty/print")
   ) {
     return null;
   }
@@ -69,6 +70,9 @@ function FooterInner() {
         >
           <Link href="/visit" className="transition hover:text-white">
             Visit
+          </Link>
+          <Link href="/loyalty" className="transition hover:text-white">
+            Loyalty
           </Link>
           <Link href="/tickets" className="transition hover:text-white">
             Tickets
