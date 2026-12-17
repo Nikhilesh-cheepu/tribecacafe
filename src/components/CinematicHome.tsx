@@ -165,17 +165,6 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
             ) : null}
 
             <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col items-center px-5 pt-24 pb-14 text-center">
-              {CHRISTMAS ? (
-                <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/40 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.22em] text-white uppercase backdrop-blur-sm">
-                  <span className="text-red" aria-hidden>
-                    ✦
-                  </span>
-                  Merry Christmas
-                  <span className="text-green" aria-hidden>
-                    ✦
-                  </span>
-                </p>
-              ) : null}
               <h1 className="text-[clamp(2.1rem,7.5vw,3.6rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-white">
                 {hasTribeca ? (
                   <>
