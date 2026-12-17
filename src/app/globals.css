@@ -15,6 +15,101 @@
   --shadow: 0 24px 60px -30px rgba(236, 64, 122, 0.35);
 }
 
+/* ===== Christmas theme — toggled by CHRISTMAS in src/lib/season.ts ===== */
+html.xmas {
+  --bg: #06120c;
+  --bg-2: #0c1f15;
+  --color-black: #06120c;
+  --green: #3fbf72;
+  --pink: #e23744;
+  --blue: #8fd3ff;
+  --orange: #f5b83d;
+  --red: #ff5a5f;
+  --cinema-yellow: #ffd76a;
+  --line: rgba(255, 255, 255, 0.14);
+  --shadow: 0 24px 60px -30px rgba(226, 55, 68, 0.45);
+}
+
+html.xmas body {
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(226, 55, 68, 0.14), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(63, 191, 114, 0.1), transparent 50%);
+  background-attachment: fixed;
+}
+
+.xmas-garland-tile {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='36' viewBox='0 0 96 36'%3E%3Cpath d='M0 3 Q48 22 96 3' fill='none' stroke='%23327a50' stroke-width='2.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+}
+
+.xmas-bulb {
+  position: absolute;
+  width: 8px;
+  height: 11px;
+  border-radius: 50% 50% 55% 55% / 40% 40% 60% 60%;
+  background: var(--c);
+  box-shadow:
+    0 0 6px 1px var(--c),
+    0 0 14px 3px color-mix(in oklab, var(--c) 45%, transparent);
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+
+.xmas-bulb::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 4px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: #1b3b2a;
+}
+
+@keyframes xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.2);
+  }
+  50% {
+    opacity: 0.4;
+    filter: brightness(0.8);
+  }
+}
+
+.xmas-candy {
+  height: 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffffff 0 9px,
+    #e23744 9px 18px
+  );
+}
+
+.xmas-marquee {
+  animation: gallery-marquee 32s linear infinite;
+}
+
+/* Snow drift that sits on the top edge of the footer */
+.xmas-drift {
+  position: absolute;
+  inset-inline: 0;
+  top: -13px;
+  height: 14px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14' viewBox='0 0 120 14'%3E%3Cpath d='M0 14V9Q15 0 30 8T60 7T90 8T120 9V14Z' fill='%23f2f8ff'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 120px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb,
+  .xmas-marquee {
+    animation: none;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-2: var(--bg-2);

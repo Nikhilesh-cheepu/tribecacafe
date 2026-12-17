@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Instrument_Serif, Nunito } from "next/font/google";
 import { CafeJsonLd } from "@/components/CafeJsonLd";
+import { ChristmasGarland } from "@/components/ChristmasDecor";
 import { Footer } from "@/components/Footer";
 import { LocalBusinessSchema } from "@/components/LocalBusinessSchema";
 import { Providers } from "@/components/providers";
+import { Snowfall } from "@/components/Snowfall";
 import { brand } from "@/lib/brand";
+import { CHRISTMAS } from "@/lib/season";
 import { SEO_KEYWORDS, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -105,11 +108,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cinema.variable} ${display.variable} ${body.variable} h-full antialiased`}
+      className={`${cinema.variable} ${display.variable} ${body.variable} h-full antialiased${
+        CHRISTMAS ? " xmas" : ""
+      }`}
     >
       <body className="min-h-full bg-bg text-ink">
         <CafeJsonLd />
         <LocalBusinessSchema />
+        {CHRISTMAS ? (
+          <>
+            <ChristmasGarland />
+            <Snowfall />
+          </>
+        ) : null}
         <Providers>
           <div className="flex min-h-full flex-col">
             <div className="flex-1">{children}</div>
