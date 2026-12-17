@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EVENTS, type CatalogEvent } from "@/lib/tickets";
+import { type CatalogEvent } from "@/lib/tickets";
+import { EventsComingSoon } from "./EventsComingSoon";
 
 /** BookMyShow-style horizontal event posters for the home page. */
 export function HomeShowtimes() {
-  const [events, setEvents] = useState<CatalogEvent[]>(EVENTS);
+  const [events, setEvents] = useState<CatalogEvent[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/events");
+        const res = await fetch("/api/events", { cache: "no-store" });
         const data = await res.json();
-        if (!cancelled && Array.isArray(data.events) && data.events.length) {
+        if (!cancelled && Array.isArray(data.events)) {
           setEvents(data.events);
         }
       } catch {
-        /* seed */
+        /* keep empty */
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     })();
     return () => {
@@ -26,7 +30,15 @@ export function HomeShowtimes() {
     };
   }, []);
 
-  if (!events.length) return null;
+  if (!loaded) return null;
+
+  if (!events.length) {
+    return (
+      <section id="tickets" className="relative bg-black px-5 py-16 md:py-24">
+        <EventsComingSoon />
+      </section>
+    );
+  }
 
   return (
     <section id="tickets" className="relative bg-black px-0 py-12 md:py-16">

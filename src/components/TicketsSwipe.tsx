@@ -40,7 +40,7 @@ export function TicketsSwipe({ embedded = false }: Props) {
       try {
         const res = await fetch("/api/events", { cache: "no-store" });
         const data = await res.json();
-        if (!cancelled && Array.isArray(data.events) && data.events.length) {
+        if (!cancelled && Array.isArray(data.events)) {
           setEvents(data.events as CatalogEvent[]);
         }
       } catch {
@@ -131,7 +131,14 @@ export function TicketsSwipe({ embedded = false }: Props) {
     return <p className="px-2 py-6 text-center text-sm text-muted">Loading tickets…</p>;
   }
   if (!events.length) {
-    return <p className="px-2 py-6 text-center text-sm text-muted">No live events yet</p>;
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center px-2 py-10 text-center">
+        <p className="font-display text-2xl font-extrabold tracking-tight text-ink">
+          Events coming soon
+        </p>
+        <p className="mt-2 text-sm font-semibold text-muted">Stay tuned</p>
+      </div>
+    );
   }
 
   return (

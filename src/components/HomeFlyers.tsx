@@ -3,14 +3,16 @@
 import { animate, motion, useMotionValue } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { EVENTS, type CatalogEvent } from "@/lib/tickets";
+import { type CatalogEvent } from "@/lib/tickets";
+import { EventsComingSoon } from "./EventsComingSoon";
 import { ScrollReveal } from "./ScrollReveal";
 
 const SWIPE = 70;
 
 /** Home preview of ticket flyers — taps through to /tickets. */
 export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
-  const [events, setEvents] = useState<CatalogEvent[]>(EVENTS);
+  const [events, setEvents] = useState<CatalogEvent[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
   const x = useMotionValue(0);
   const event = events[index] || events[0];
@@ -19,13 +21,15 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/events");
+        const res = await fetch("/api/events", { cache: "no-store" });
         const data = await res.json();
-        if (!cancelled && Array.isArray(data.events) && data.events.length) {
+        if (!cancelled && Array.isArray(data.events)) {
           setEvents(data.events);
         }
       } catch {
-        /* seed */
+        /* keep empty */
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     })();
     return () => {
@@ -46,7 +50,14 @@ export function HomeFlyers({ embedded = false }: { embedded?: boolean }) {
     [x, events.length],
   );
 
-  if (!event) return null;
+  if (!loaded) return null;
+  if (!event) {
+    return (
+      <section className="relative z-10 mx-auto max-w-lg px-5 py-12">
+        <EventsComingSoon className="text-ink [&_p]:!text-inherit" />
+      </section>
+    );
+  }
 
   return (
     <section className="relative z-10 mx-auto max-w-lg px-5 py-7 text-center">

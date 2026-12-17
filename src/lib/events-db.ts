@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { db } from "@/prisma/db";
-import { EVENTS, type CatalogEvent } from "@/lib/tickets";
+import { deleteMedia } from "@/lib/blob";
+import { type CatalogEvent } from "@/lib/tickets";
 
 function rowToCatalog(e: {
   slug: string;
@@ -32,32 +33,8 @@ function rowToCatalog(e: {
   };
 }
 
-async function seedDefaultsIfEmpty() {
-  const existing = await db.orm.public.Event.all();
-  if (existing.length > 0) return;
-  let order = 0;
-  for (const e of EVENTS) {
-    await db.orm.public.Event.create({
-      id: randomUUID(),
-      slug: e.id,
-      name: e.name,
-      dayLabel: e.day,
-      dateLabel: e.date,
-      blurb: e.blurb,
-      singlePrice: e.singlePrice,
-      couplePrice: e.couplePrice,
-      flyerUrl: null,
-      accent: e.accent,
-      flyerGradient: e.flyerGradient,
-      live: true,
-      sortOrder: order++,
-    });
-  }
-}
-
 export async function listLiveEvents(): Promise<CatalogEvent[]> {
   try {
-    await seedDefaultsIfEmpty();
     const rows = await db.orm.public.Event.where({ live: true }).all();
     return rows
       .map(rowToCatalog)
@@ -66,13 +43,12 @@ export async function listLiveEvents(): Promise<CatalogEvent[]> {
           (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name),
       );
   } catch (e) {
-    console.error("[events] listLiveEvents fallback", e);
-    return EVENTS.map((e) => ({ ...e, flyerUrl: null, live: true, sortOrder: 0 }));
+    console.error("[events] listLiveEvents failed", e);
+    return [];
   }
 }
 
 export async function listAllEvents(): Promise<CatalogEvent[]> {
-  await seedDefaultsIfEmpty();
   const rows = await db.orm.public.Event.all();
   return rows
     .map(rowToCatalog)
@@ -83,7 +59,6 @@ export async function listAllEvents(): Promise<CatalogEvent[]> {
 }
 
 export async function getEventBySlug(slug: string): Promise<CatalogEvent | null> {
-  await seedDefaultsIfEmpty();
   const row = await db.orm.public.Event.where({ slug }).first();
   return row ? rowToCatalog(row) : null;
 }
@@ -180,5 +155,13 @@ export async function deleteEvent(slug: string) {
   const row = await db.orm.public.Event.where({ slug }).first();
   if (!row) throw new Error("Event not found");
   await db.orm.public.Event.where({ id: row.id }).delete();
+  // Remove the cover from Blob too so nothing is left behind.
+  if (row.flyerUrl) {
+    try {
+      await deleteMedia(row.flyerUrl);
+    } catch (e) {
+      console.error("[events] flyer blob delete failed", e);
+    }
+  }
   return { ok: true as const, slug };
 }
