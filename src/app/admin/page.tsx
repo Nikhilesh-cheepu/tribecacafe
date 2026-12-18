@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AdminApprovals } from "@/components/AdminApprovals";
 import { AdminContent } from "@/components/AdminContent";
+import { AdminLoyalty } from "@/components/AdminLoyalty";
 import { AdminSales } from "@/components/AdminSales";
 import { AdminTickets } from "@/components/AdminTickets";
 import { AdminVenueHolds } from "@/components/AdminVenueHolds";
@@ -29,7 +30,7 @@ type TicketInfo = {
   rejectReason?: string | null;
 };
 
-type AdminTab = "door" | "approvals" | "venue" | "sales" | "events" | "content";
+type AdminTab = "door" | "loyalty" | "approvals" | "venue" | "sales" | "events" | "content";
 type DoorStage = "scan" | "review";
 
 function AdminInner() {
@@ -37,7 +38,9 @@ function AdminInner() {
   const params = useSearchParams();
   const staff = isStaffUser(user);
   const admin = isAdminUser(user);
-  const [tab, setTab] = useState<AdminTab>("sales");
+  const [tab, setTab] = useState<AdminTab>(
+    params.get("tab") === "loyalty" ? "loyalty" : "sales",
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [code, setCode] = useState(params.get("code") || "");
   const [info, setInfo] = useState<TicketInfo | null>(null);
@@ -247,6 +250,7 @@ function AdminInner() {
   const menuItems = (
     [
       { id: "door" as const, label: "Scan tickets" },
+      { id: "loyalty" as const, label: "Loyalty" },
       { id: "approvals" as const, label: "Approvals" },
       { id: "venue" as const, label: "Venue pay" },
       { id: "sales" as const, label: "Sales" },
@@ -267,7 +271,9 @@ function AdminInner() {
           <p className="text-sm font-extrabold text-ink">
             {tab === "door"
               ? "Scan"
-              : tab === "approvals"
+              : tab === "loyalty"
+                ? "Loyalty"
+                : tab === "approvals"
                 ? "Approvals"
                 : tab === "venue"
                   ? "Venue pay"
@@ -325,6 +331,7 @@ function AdminInner() {
           </div>
         </div>
 
+        {tab === "loyalty" ? <AdminLoyalty /> : null}
         {tab === "approvals" ? <AdminApprovals /> : null}
         {tab === "venue" ? <AdminVenueHolds /> : null}
         {tab === "sales" ? <AdminSales /> : null}

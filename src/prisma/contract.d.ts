@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'3e31e19329d4c7f769cb31324ed529505500dff84f3a0c635c5d4d27d74a6c10'>;
+  StorageHashBase<'68ec5d7c93b4e53e30164109de85c46076f33b4053a91685f38f6f589592daa6'>;
 export type ExecutionHash =
-  ExecutionHashBase<'e20cdc115af74c6942bc4fa891a3df223b53efe5b6e9d05d99ded206ffa6b531'>;
+  ExecutionHashBase<'bea2b4291e6389406fd4743472e33638b9a535efbc9cd89d8273d02d0263b62b'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -322,6 +322,19 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Event']['updatedAt'];
     readonly [RelationKeys]?: never;
   };
+  export type public_LoyaltyCheckin = {
+    clerkUserId: FieldOutputTypes['public']['LoyaltyCheckin']['clerkUserId'];
+    contact: FieldOutputTypes['public']['LoyaltyCheckin']['contact'];
+    createdAt: FieldOutputTypes['public']['LoyaltyCheckin']['createdAt'];
+    decidedAt: FieldOutputTypes['public']['LoyaltyCheckin']['decidedAt'];
+    decidedBy: FieldOutputTypes['public']['LoyaltyCheckin']['decidedBy'];
+    guestName: FieldOutputTypes['public']['LoyaltyCheckin']['guestName'];
+    id: FieldOutputTypes['public']['LoyaltyCheckin']['id'];
+    kind: FieldOutputTypes['public']['LoyaltyCheckin']['kind'];
+    status: FieldOutputTypes['public']['LoyaltyCheckin']['status'];
+    updatedAt: FieldOutputTypes['public']['LoyaltyCheckin']['updatedAt'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Order = {
     amountPaise: FieldOutputTypes['public']['Order']['amountPaise'];
     cashfreeOrderId: FieldOutputTypes['public']['Order']['cashfreeOrderId'];
@@ -369,6 +382,7 @@ export namespace Models {
 export declare const models: {
   public: {
     Event: Models.public_Event;
+    LoyaltyCheckin: Models.public_LoyaltyCheckin;
     Order: Models.public_Order;
     SeatAdmin: Models.public_SeatAdmin;
     Ticket: Models.public_Ticket;
@@ -514,6 +528,86 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['slug'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly LoyaltyCheckin: {
+              columns: {
+                readonly clerkUserId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly contact: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly decidedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly decidedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly guestName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly kind: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'visit'>;
+                  };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'pending'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
               indexes: readonly [];
               foreignKeys: readonly [];
             };
@@ -777,6 +871,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly Event: { readonly namespace: 'public' & NamespaceId; readonly model: 'Event' };
+    readonly LoyaltyCheckin: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LoyaltyCheckin';
+    };
     readonly Order: { readonly namespace: 'public' & NamespaceId; readonly model: 'Order' };
     readonly SeatAdmin: { readonly namespace: 'public' & NamespaceId; readonly model: 'SeatAdmin' };
     readonly Ticket: { readonly namespace: 'public' & NamespaceId; readonly model: 'Ticket' };
@@ -875,6 +973,79 @@ type ContractBase = Omit<
                 readonly singlePrice: { readonly column: 'singlePrice' };
                 readonly slug: { readonly column: 'slug' };
                 readonly sortOrder: { readonly column: 'sortOrder' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly LoyaltyCheckin: {
+            readonly fields: {
+              readonly clerkUserId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly contact: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly decidedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly decidedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly guestName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly kind: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'LoyaltyCheckin';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly clerkUserId: { readonly column: 'clerkUserId' };
+                readonly contact: { readonly column: 'contact' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly decidedAt: { readonly column: 'decidedAt' };
+                readonly decidedBy: { readonly column: 'decidedBy' };
+                readonly guestName: { readonly column: 'guestName' };
+                readonly id: { readonly column: 'id' };
+                readonly kind: { readonly column: 'kind' };
+                readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
@@ -1178,6 +1349,43 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Event';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'LoyaltyCheckin';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'LoyaltyCheckin';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'LoyaltyCheckin';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

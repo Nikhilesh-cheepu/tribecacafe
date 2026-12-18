@@ -6,6 +6,7 @@ const isProtected = createRouteMatcher([
   "/account(.*)",
   "/admin(.*)",
   "/my-tickets(.*)",
+  "/loyalty",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

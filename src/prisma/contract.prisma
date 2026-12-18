@@ -51,6 +51,19 @@ model Ticket {
   updatedAt   temporal.UpdatedAt
 }
 
+model LoyaltyCheckin {
+  id          String             @id @onCreate(uuid())
+  clerkUserId String
+  guestName   String?
+  contact     String?
+  kind        String             @default("visit")
+  status      String             @default("pending")
+  decidedBy   String?
+  decidedAt   DateTime?
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
 model SeatAdmin {
   id        String             @id @onCreate(uuid())
   phone     String             @unique
