@@ -1,7 +1,5 @@
 import Image from "next/image";
 import { brand } from "@/lib/brand";
-import { CHRISTMAS } from "@/lib/season";
-import { SantaHat } from "./ChristmasDecor";
 
 type Props = {
   variant?: "white" | "black";
@@ -26,9 +24,6 @@ export function BrandMark({
     variant === "white" ? "text-white/90" : "text-ink/90";
   return (
     <span className={`relative inline-flex flex-col items-center gap-0.5 ${className}`}>
-      {CHRISTMAS ? (
-        <SantaHat className="-top-3.5 left-1/2 w-[1.9rem] -translate-x-[62%] -rotate-[10deg]" />
-      ) : null}
       <Image
         src={src}
         alt="Tribeca Cafe"

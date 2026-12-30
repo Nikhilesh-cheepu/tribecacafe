@@ -5,9 +5,9 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { brand } from "@/lib/brand";
-import { CHRISTMAS } from "@/lib/season";
+import { NEW_YEAR } from "@/lib/season";
 import { GoogleMapsIcon, InstagramIcon } from "./BrandIcons";
-import { ChristmasRibbon } from "./ChristmasDecor";
+import { NewYearRibbon } from "./NewYearDecor";
 import {
   brandWhatsappParty,
   defaultSiteContent,
@@ -145,10 +145,10 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
               <div className="absolute inset-0 bg-black/15" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-transparent" />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-              {CHRISTMAS ? (
+              {NEW_YEAR ? (
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_0%_0%,rgba(226,55,68,0.32),transparent_52%),radial-gradient(ellipse_at_100%_100%,rgba(63,191,114,0.28),transparent_55%)]"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_0%_0%,rgba(245,197,66,0.28),transparent_52%),radial-gradient(ellipse_at_100%_100%,rgba(255,77,141,0.22),transparent_55%),radial-gradient(ellipse_at_80%_10%,rgba(126,224,255,0.16),transparent_46%)]"
                 />
               ) : null}
             </div>
@@ -181,12 +181,17 @@ export function CinematicHome({ initialContent }: { initialContent?: SiteContent
                   {content.heroSubtitle}
                 </p>
               ) : null}
+              {NEW_YEAR ? (
+                <p className="mt-3 text-[12px] font-extrabold tracking-[0.28em] text-cinema-yellow uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.85)]">
+                  Happy New Year
+                </p>
+              ) : null}
             </div>
           </motion.div>
         </div>
       </section>
 
-      {CHRISTMAS ? <ChristmasRibbon /> : null}
+      {NEW_YEAR ? <NewYearRibbon /> : null}
 
       <section id="timing" className="border-b border-white/10 bg-bg-2 px-5 py-6 md:px-8 md:py-7">
         <div className="mx-auto max-w-6xl">

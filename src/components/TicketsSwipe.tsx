@@ -13,6 +13,7 @@ import {
   bothEventsPriceFrom,
   encodeCart,
   eventSharePath,
+  formatTicketPrice,
   type CatalogEvent,
 } from "@/lib/tickets";
 
@@ -249,18 +250,18 @@ export function TicketsSwipe({ embedded = false }: Props) {
             <p className="truncate text-[10px] font-bold text-muted">
               {summaryBits.join(" · ") || "Pick tickets"}
             </p>
-            <p className="text-base font-extrabold leading-none text-ink">₹{total}</p>
+            <p className="text-base font-extrabold leading-none text-ink">{formatTicketPrice(total)}</p>
           </div>
           {canBuy ? (
             <Link
               href={`/checkout?ticket=${encodeURIComponent(checkoutTicket)}&qty=${singleQty + coupleQty}`}
               className="rounded-full bg-orange px-5 py-2.5 text-sm font-extrabold text-black"
             >
-              Buy
+              {total <= 0 ? "Get free" : "Buy"}
             </Link>
           ) : (
             <span className="rounded-full bg-orange/40 px-5 py-2.5 text-sm font-extrabold text-black/50">
-              Buy
+              {total <= 0 ? "Get free" : "Buy"}
             </span>
           )}
         </div>
@@ -294,7 +295,7 @@ function QtyCard({
   return (
     <div className={`rounded-xl border px-2.5 py-2 ${ring}`}>
       <p className="text-[9px] font-extrabold tracking-wide text-muted uppercase">{label}</p>
-      <p className="text-sm font-extrabold text-ink">₹{price}</p>
+      <p className="text-sm font-extrabold text-ink">{formatTicketPrice(price)}</p>
       <div className="mt-1.5 flex items-center justify-center rounded-full border border-line bg-bg">
         <button
           type="button"

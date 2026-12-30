@@ -2,6 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
 import { deleteEvent, getEventBySlug, updateEvent } from "@/lib/events-db";
+import { isValidEventPrice } from "@/lib/tickets";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
@@ -28,6 +29,17 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const { slug } = await ctx.params;
   const body = await req.json().catch(() => null);
 
+  const singlePrice =
+    body?.singlePrice !== undefined ? Number(body.singlePrice) : undefined;
+  const couplePrice =
+    body?.couplePrice !== undefined ? Number(body.couplePrice) : undefined;
+  if (
+    (singlePrice !== undefined && !isValidEventPrice(singlePrice)) ||
+    (couplePrice !== undefined && !isValidEventPrice(couplePrice))
+  ) {
+    return NextResponse.json({ error: "Prices must be ₹0 or more" }, { status: 400 });
+  }
+
   try {
     const event = await updateEvent(slug, {
       name: body?.name !== undefined ? String(body.name) : undefined,
@@ -44,10 +56,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
             ? String(body.date)
             : undefined,
       blurb: body?.blurb !== undefined ? String(body.blurb) : undefined,
-      singlePrice:
-        body?.singlePrice !== undefined ? Number(body.singlePrice) : undefined,
-      couplePrice:
-        body?.couplePrice !== undefined ? Number(body.couplePrice) : undefined,
+      singlePrice,
+      couplePrice,
       flyerUrl: body?.flyerUrl !== undefined ? body.flyerUrl : undefined,
       accent: body?.accent !== undefined ? String(body.accent) : undefined,
       live: body?.live !== undefined ? Boolean(body.live) : undefined,

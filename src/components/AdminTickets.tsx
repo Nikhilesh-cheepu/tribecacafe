@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CatalogEvent } from "@/lib/tickets";
+import { formatTicketPrice, type CatalogEvent } from "@/lib/tickets";
 
 export function AdminTickets() {
   const [events, setEvents] = useState<CatalogEvent[]>([]);
@@ -13,6 +13,9 @@ export function AdminTickets() {
   const [details, setDetails] = useState("");
   const [singlePrice, setSinglePrice] = useState("299");
   const [couplePrice, setCouplePrice] = useState("499");
+  const [paidSingle, setPaidSingle] = useState("299");
+  const [paidCouple, setPaidCouple] = useState("499");
+  const freeEntry = singlePrice === "0" && couplePrice === "0";
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -87,6 +90,10 @@ export function AdminTickets() {
         if (aiPacked) packed = aiPacked;
       }
 
+      if (singlePrice.trim() === "" || couplePrice.trim() === "") {
+        throw new Error("Set a price, or choose Free");
+      }
+
       const res = await fetch("/api/admin/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -121,6 +128,10 @@ export function AdminTickets() {
       setBlurb("");
       setDetails("");
       setFile(null);
+      setSinglePrice("299");
+      setCouplePrice("499");
+      setPaidSingle("299");
+      setPaidCouple("499");
       await refresh();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Failed");
@@ -216,6 +227,11 @@ export function AdminTickets() {
     setMsg(null);
     try {
       const fd = new FormData(form);
+      const nextSingle = String(fd.get("singlePrice") ?? "").trim();
+      const nextCouple = String(fd.get("couplePrice") ?? "").trim();
+      if (nextSingle === "" || nextCouple === "") {
+        throw new Error("Set a price, or choose Free");
+      }
       const res = await fetch(`/api/admin/events/${encodeURIComponent(e.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -224,8 +240,8 @@ export function AdminTickets() {
           dayLabel: String(fd.get("day") || ""),
           dateLabel: String(fd.get("date") || ""),
           blurb: String(fd.get("blurb") || ""),
-          singlePrice: Number(fd.get("singlePrice")),
-          couplePrice: Number(fd.get("couplePrice")),
+          singlePrice: Number(nextSingle),
+          couplePrice: Number(nextCouple),
         }),
       });
       const data = await res.json();
@@ -324,24 +340,74 @@ export function AdminTickets() {
         >
           {aiLoading ? "Writing…" : "Auto-write details"}
         </button>
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg px-3 py-2.5">
+          <span>
+            <span className="block text-[10px] font-bold text-muted uppercase">Free entry</span>
+            <span className="text-xs font-semibold text-muted">Both tickets cost ₹0</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={freeEntry}
+            onChange={(e) => {
+              if (e.target.checked) {
+                if (singlePrice !== "0") setPaidSingle(singlePrice || "299");
+                if (couplePrice !== "0") setPaidCouple(couplePrice || "499");
+                setSinglePrice("0");
+                setCouplePrice("0");
+              } else {
+                setSinglePrice(paidSingle || "299");
+                setCouplePrice(paidCouple || "499");
+              }
+            }}
+            className="h-4 w-4 accent-green"
+          />
+        </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className="text-[10px] font-bold text-muted uppercase">Single ₹</span>
             <input
               inputMode="numeric"
               value={singlePrice}
-              onChange={(e) => setSinglePrice(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => {
+                const next = e.target.value.replace(/\D/g, "");
+                setSinglePrice(next);
+                if (next !== "0") setPaidSingle(next);
+              }}
               className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
             />
+            <button
+              type="button"
+              onClick={() => {
+                if (singlePrice !== "0") setPaidSingle(singlePrice || "299");
+                setSinglePrice("0");
+              }}
+              className="mt-1 text-[10px] font-extrabold text-green"
+            >
+              {singlePrice === "0" ? "Single is Free" : "Make single free"}
+            </button>
           </label>
           <label className="block">
             <span className="text-[10px] font-bold text-muted uppercase">Couple ₹</span>
             <input
               inputMode="numeric"
               value={couplePrice}
-              onChange={(e) => setCouplePrice(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => {
+                const next = e.target.value.replace(/\D/g, "");
+                setCouplePrice(next);
+                if (next !== "0") setPaidCouple(next);
+              }}
               className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
             />
+            <button
+              type="button"
+              onClick={() => {
+                if (couplePrice !== "0") setPaidCouple(couplePrice || "499");
+                setCouplePrice("0");
+              }}
+              className="mt-1 text-[10px] font-extrabold text-green"
+            >
+              {couplePrice === "0" ? "Couple is Free" : "Make couple free"}
+            </button>
           </label>
         </div>
         <label className="block">
@@ -385,7 +451,7 @@ export function AdminTickets() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold text-ink">{e.name}</p>
                   <p className="text-[10px] font-semibold text-muted">
-                    {e.day} · {e.date} · ₹{e.singlePrice}/₹{e.couplePrice}
+                    {e.day} · {e.date} · {formatTicketPrice(e.singlePrice)} / {formatTicketPrice(e.couplePrice)}
                   </p>
                   <p
                     className={`mt-0.5 text-[10px] font-extrabold uppercase ${
@@ -456,21 +522,41 @@ export function AdminTickets() {
                     className="w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink"
                   />
                   <div className="grid grid-cols-2 gap-2">
-                    <input
-                      name="singlePrice"
-                      defaultValue={e.singlePrice}
-                      inputMode="numeric"
-                      className="rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink"
-                      placeholder="Single ₹"
-                    />
-                    <input
-                      name="couplePrice"
-                      defaultValue={e.couplePrice}
-                      inputMode="numeric"
-                      className="rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink"
-                      placeholder="Couple ₹"
-                    />
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-muted uppercase">Single ₹</span>
+                      <input
+                        name="singlePrice"
+                        defaultValue={e.singlePrice}
+                        inputMode="numeric"
+                        className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink"
+                        placeholder="0 for Free"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-muted uppercase">Couple ₹</span>
+                      <input
+                        name="couplePrice"
+                        defaultValue={e.couplePrice}
+                        inputMode="numeric"
+                        className="mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink"
+                        placeholder="0 for Free"
+                      />
+                    </label>
                   </div>
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      const form = ev.currentTarget.form;
+                      if (!form) return;
+                      const single = form.elements.namedItem("singlePrice");
+                      const couple = form.elements.namedItem("couplePrice");
+                      if (single instanceof HTMLInputElement) single.value = "0";
+                      if (couple instanceof HTMLInputElement) couple.value = "0";
+                    }}
+                    className="w-full rounded-full border border-green/40 bg-green/10 px-3 py-2 text-[11px] font-extrabold text-green"
+                  >
+                    Set both tickets to Free
+                  </button>
 
                   <div className="rounded-2xl border border-line bg-bg p-3">
                     <p className="text-[10px] font-extrabold tracking-wide text-muted uppercase">

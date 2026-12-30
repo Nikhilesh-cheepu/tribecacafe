@@ -12,9 +12,9 @@ import {
   adminPayPrice,
   cartTicketCount,
   isTicketOptionId,
+  orderListAmount,
   parseCart,
   ticketLabel,
-  ticketPrice,
 } from "@/lib/tickets";
 import { createCashfreePendingOrder } from "@/lib/tickets-db";
 import { normalizeGuestName, normalizeWa } from "@/lib/guest-contact";
@@ -50,11 +50,15 @@ export async function POST(req: Request) {
   }
 
   const catalog = await listLiveEvents();
-  const listAmount = cart
-    ? ticketPrice(ticketType, catalog)
-    : ticketPrice(ticketType, catalog) * quantity;
-  if (!listAmount || listAmount < 1) {
+  const listAmount = orderListAmount(ticketType, quantity, catalog);
+  if (listAmount === null) {
     return NextResponse.json({ error: "Unknown ticket / event" }, { status: 400 });
+  }
+  if (listAmount < 1) {
+    return NextResponse.json(
+      { error: "This ticket is free — book it without payment" },
+      { status: 400 },
+    );
   }
   const user = await currentUser();
   const admin = isAdminUser(

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CatalogEvent } from "@/lib/tickets";
+import { formatTicketPrice, type CatalogEvent } from "@/lib/tickets";
 
 export function AdminCreateEvent() {
   const [events, setEvents] = useState<CatalogEvent[]>([]);
@@ -30,6 +30,10 @@ export function AdminCreateEvent() {
     setLoading(true);
     setMsg(null);
     try {
+      if (singlePrice.trim() === "" || couplePrice.trim() === "") {
+        throw new Error("Set a price, or choose Free");
+      }
+
       const res = await fetch("/api/admin/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -126,6 +130,16 @@ export function AdminCreateEvent() {
           className="mt-1 w-full rounded-xl border border-line bg-bg-2 px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
         />
       </label>
+      <button
+        type="button"
+        onClick={() => {
+          setSinglePrice("0");
+          setCouplePrice("0");
+        }}
+        className="w-full rounded-full border border-green/40 bg-green/10 px-4 py-2.5 text-xs font-extrabold text-green"
+      >
+        {singlePrice === "0" && couplePrice === "0" ? "Free entry selected" : "Make both tickets Free"}
+      </button>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
           <span className="text-[10px] font-bold text-muted uppercase">Single ₹</span>
@@ -134,6 +148,7 @@ export function AdminCreateEvent() {
             value={singlePrice}
             onChange={(e) => setSinglePrice(e.target.value.replace(/\D/g, ""))}
             className="mt-1 w-full rounded-xl border border-line bg-bg-2 px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
+            placeholder="0 for Free"
           />
         </label>
         <label className="block">
@@ -143,6 +158,7 @@ export function AdminCreateEvent() {
             value={couplePrice}
             onChange={(e) => setCouplePrice(e.target.value.replace(/\D/g, ""))}
             className="mt-1 w-full rounded-xl border border-line bg-bg-2 px-3 py-2.5 text-sm text-ink outline-none focus:border-green"
+            placeholder="0 for Free"
           />
         </label>
       </div>
@@ -188,7 +204,7 @@ export function AdminCreateEvent() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-ink">{e.name}</p>
                 <p className="text-[10px] font-semibold text-muted">
-                  {e.day} · {e.date} · ₹{e.singlePrice}/₹{e.couplePrice}
+                  {e.day} · {e.date} · {formatTicketPrice(e.singlePrice)} / {formatTicketPrice(e.couplePrice)}
                   {e.live === false ? " · off" : ""}
                 </p>
               </div>

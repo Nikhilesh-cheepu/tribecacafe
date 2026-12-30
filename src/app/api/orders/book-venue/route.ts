@@ -6,10 +6,11 @@ import {
   adminPayPrice,
   cartTicketCount,
   isTicketOptionId,
+  orderLabel,
+  orderListAmount,
   parseCart,
-  ticketPrice,
 } from "@/lib/tickets";
-import { createVenueBooking } from "@/lib/tickets-db";
+import { createFreeTicketOrder, createVenueBooking } from "@/lib/tickets-db";
 import { normalizeGuestName, normalizeWa } from "@/lib/guest-contact";
 
 export async function POST(req: Request) {
@@ -39,9 +40,30 @@ export async function POST(req: Request) {
     const quantity = cart
       ? cartTicketCount(cart)
       : Number(body?.quantity ?? 1) || 1;
-    const listAmount = cart
-      ? ticketPrice(ticketType, catalog)
-      : ticketPrice(ticketType, catalog) * quantity;
+    const listAmount = orderListAmount(ticketType, quantity, catalog);
+    if (listAmount === null) {
+      return NextResponse.json({ error: "Unknown ticket / event" }, { status: 400 });
+    }
+    if (listAmount === 0) {
+      const booked = await createFreeTicketOrder({
+        ticketType,
+        whatsapp: wa,
+        holderName,
+        clerkUserId: userId,
+        quantity,
+        eventLabel: orderLabel(ticketType, catalog),
+      });
+      return NextResponse.json({
+        orderId: booked.orderId,
+        code: booked.codes[0],
+        codes: booked.codes,
+        eventLabel: booked.eventLabel,
+        amount: 0,
+        status: booked.status,
+        free: true,
+        message: "Free tickets booked.",
+      });
+    }
     const user = await currentUser();
     const admin = isAdminUser(
       user

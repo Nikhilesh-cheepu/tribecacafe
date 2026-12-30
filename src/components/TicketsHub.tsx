@@ -65,7 +65,7 @@ function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-ink">{t.eventLabel}</p>
           <p className="text-[10px] font-semibold text-muted">
-            ₹{t.amount}
+            {t.amount <= 0 ? "Free" : `₹${t.amount}`}
             {t.code ? ` · ${t.code}` : ""}
           </p>
         </div>
@@ -99,7 +99,7 @@ function TicketCard({ t, compact }: { t: TicketRow; compact?: boolean }) {
         <div>
           <h3 className="font-display text-lg text-ink">{t.eventLabel}</h3>
           {t.code ? <p className="mt-0.5 font-mono text-[10px] text-muted">{t.code}</p> : null}
-          <p className="mt-0.5 text-xs font-bold text-muted">₹{t.amount}</p>
+          <p className="mt-0.5 text-xs font-bold text-muted">{t.amount <= 0 ? "Free" : `₹${t.amount}`}</p>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.className}`}>
           {badge.label}

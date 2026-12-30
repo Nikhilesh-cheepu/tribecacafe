@@ -15,6 +15,7 @@ import {
   WEEKEND,
   adminPayPrice,
   cartTicketCount,
+  formatTicketPrice,
   getEvent,
   isTicketOptionId,
   parseCart,
@@ -152,6 +153,23 @@ function CheckoutBody() {
     setLoading(true);
     setError(null);
     try {
+      if (listTotal <= 0) {
+        const res = await fetch("/api/orders/free-book", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ticketType: ticketId,
+            holderName: fields.name,
+            whatsapp: fields.wa,
+            quantity: qty,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not book free tickets");
+        router.push("/tickets?tab=mine&booked=1");
+        return;
+      }
+
       const res = await fetch("/api/payments/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -234,13 +252,15 @@ function CheckoutBody() {
         <h1 className="font-display mt-1 text-2xl tracking-tight text-ink">{ticket.name}</h1>
         <p className="mt-1 text-sm font-bold text-muted">
           {ticket.line}
-          {ticket.cart ? ` · ₹${ticket.price} total` : ` · ₹${ticket.price} each`}
+          {ticket.cart
+            ? ` · ${formatTicketPrice(ticket.price)} total`
+            : ` · ${formatTicketPrice(ticket.price)} each`}
         </p>
 
         <section className="mt-3 rounded-2xl border border-line bg-bg-2 px-3.5 py-3">
           <div className="flex items-center justify-between text-sm font-semibold text-muted">
             <span>Subtotal</span>
-            <span className="text-ink">₹{pricing.listPrice}</span>
+            <span className="text-ink">{formatTicketPrice(pricing.listPrice)}</span>
           </div>
           {admin && pricing.discount > 0 ? (
             <div className="mt-1.5 flex items-center justify-between text-sm font-semibold text-green">
@@ -249,12 +269,17 @@ function CheckoutBody() {
             </div>
           ) : null}
           <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-sm font-extrabold text-ink">
-            <span>Pay now</span>
-            <span>₹{total}</span>
+            <span>{listTotal <= 0 ? "To pay" : "Pay now"}</span>
+            <span>{formatTicketPrice(total)}</span>
           </div>
-          {admin ? (
+          {admin && listTotal > 0 ? (
             <p className="mt-1.5 text-[10px] font-bold text-muted">
               Admin checkout · list price shown, you pay ₹1
+            </p>
+          ) : null}
+          {listTotal <= 0 ? (
+            <p className="mt-1.5 text-[10px] font-bold text-green">
+              Free entry · no payment needed
             </p>
           ) : null}
         </section>
@@ -380,17 +405,25 @@ function CheckoutBody() {
             disabled={loading || !isSignedIn}
             className="w-full rounded-full bg-green px-5 py-3 text-sm font-extrabold text-black transition hover:bg-orange disabled:opacity-40"
           >
-            {loading ? "Opening pay…" : `Pay ₹${total} online`}
+            {loading
+              ? listTotal <= 0
+                ? "Booking…"
+                : "Opening pay…"
+              : listTotal <= 0
+                ? "Get free tickets"
+                : `Pay ₹${total} online`}
           </button>
 
-          <button
-            type="button"
-            onClick={onPayAtVenue}
-            disabled={loading || !isSignedIn}
-            className="w-full rounded-full border border-line px-5 py-2.5 text-sm font-extrabold text-muted transition hover:text-ink disabled:opacity-40"
-          >
-            Or book · pay at venue
-          </button>
+          {listTotal > 0 ? (
+            <button
+              type="button"
+              onClick={onPayAtVenue}
+              disabled={loading || !isSignedIn}
+              className="w-full rounded-full border border-line px-5 py-2.5 text-sm font-extrabold text-muted transition hover:text-ink disabled:opacity-40"
+            >
+              Or book · pay at venue
+            </button>
+          ) : null}
 
           {error ? <p className="text-sm font-semibold text-red">{error}</p> : null}
 

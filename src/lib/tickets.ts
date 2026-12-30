@@ -56,14 +56,25 @@ export const BOTH_EVENTS_SAVE = 100;
 export const ADMIN_CHECKOUT_RUPEES = 1;
 
 export function adminPayPrice(listPriceRupees: number, isAdmin: boolean) {
-  if (!isAdmin) return { listPrice: listPriceRupees, payPrice: listPriceRupees, discount: 0 };
   const list = Math.max(0, listPriceRupees);
-  const payPrice = Math.min(list, ADMIN_CHECKOUT_RUPEES) || ADMIN_CHECKOUT_RUPEES;
+  if (!isAdmin || list <= 0) {
+    return { listPrice: list, payPrice: list, discount: 0 };
+  }
+  const payPrice = Math.min(list, ADMIN_CHECKOUT_RUPEES);
   return {
     listPrice: list,
     payPrice,
     discount: Math.max(0, list - payPrice),
   };
+}
+
+/** Ticket prices are whole rupees. 0 means free entry. */
+export function isValidEventPrice(n: number) {
+  return Number.isFinite(n) && n >= 0 && n <= 100_000;
+}
+
+export function formatTicketPrice(rupees: number) {
+  return rupees <= 0 ? "Free" : `₹${rupees}`;
 }
 
 /** Deep link into the tickets book UI for an event (or both-nights bundle). */
@@ -204,6 +215,26 @@ export function ticketPrice(id: string, catalog: CatalogEvent[] = EVENTS) {
   const e = getEvent(eventId, catalog);
   if (!e) return 0;
   return mode === "couple" ? e.couplePrice : e.singlePrice;
+}
+
+/** True when this ticket key belongs to a live catalog event or the both-nights bundle. */
+export function catalogHasTicket(id: string, catalog: CatalogEvent[]) {
+  const cart = parseCart(id);
+  const eventId = cart ? cart.eventId : parseTicketOption(id).eventId;
+  if (eventId === "weekend") return catalog.length >= 2;
+  return Boolean(getEvent(eventId, catalog));
+}
+
+/** Server-side list total. Null when the ticket is not in the live catalog. */
+export function orderListAmount(
+  ticketType: string,
+  quantity: number,
+  catalog: CatalogEvent[],
+) {
+  if (!catalogHasTicket(ticketType, catalog)) return null;
+  const cart = parseCart(ticketType);
+  if (cart) return ticketPrice(ticketType, catalog);
+  return ticketPrice(ticketType, catalog) * quantity;
 }
 
 /** Legacy hardcoded ids still valid; also any `{slug}` / `{slug}_couple` / cart mix. */

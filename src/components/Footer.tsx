@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { brand } from "@/lib/brand";
-import { CHRISTMAS } from "@/lib/season";
+import { NEW_YEAR } from "@/lib/season";
 
 function FooterInner() {
   const path = usePathname();
@@ -17,14 +17,14 @@ function FooterInner() {
     path.startsWith("/sign-up") ||
     path.startsWith("/donate") ||
     path.startsWith("/account") ||
-    path.startsWith("/loyalty/print")
+    path.startsWith("/loyalty")
   ) {
     return null;
   }
 
   return (
     <footer className="relative mt-auto border-t border-white/10 bg-black">
-      {CHRISTMAS ? <div className="xmas-drift" aria-hidden /> : null}
+      {NEW_YEAR ? <div className="nye-glow" aria-hidden /> : null}
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 md:flex-row md:items-center md:justify-between md:px-8">
         <div className="flex items-center gap-3">
           <Image
@@ -73,9 +73,6 @@ function FooterInner() {
           <Link href="/visit" className="transition hover:text-white">
             Visit
           </Link>
-          <Link href="/loyalty" className="transition hover:text-white">
-            Loyalty
-          </Link>
           <Link href="/tickets" className="transition hover:text-white">
             Tickets
           </Link>
@@ -91,8 +88,8 @@ function FooterInner() {
         </nav>
 
         <p className="text-[11px] font-semibold text-white/30">
-          {CHRISTMAS ? (
-            <span className="mr-2 font-extrabold text-cinema-yellow">Merry Christmas ❄</span>
+          {NEW_YEAR ? (
+            <span className="mr-2 font-extrabold text-cinema-yellow">Happy New Year ✦</span>
           ) : null}
           © 2026 Tribeca
         </p>

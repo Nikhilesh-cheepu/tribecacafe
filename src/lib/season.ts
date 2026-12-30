@@ -1,5 +1,5 @@
 /**
  * Seasonal theme switch. Flip to `false` to restore the normal Tribeca look
- * (palette, snow, lights, hat, ribbon) everywhere at once.
+ * (palette, lights, sparkles, ribbon) everywhere at once.
  */
-export const CHRISTMAS = true;
+export const NEW_YEAR = true;

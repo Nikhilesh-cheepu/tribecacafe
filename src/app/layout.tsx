@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Instrument_Serif, Nunito } from "next/font/google";
 import { CafeJsonLd } from "@/components/CafeJsonLd";
-import { ChristmasGarland } from "@/components/ChristmasDecor";
+import { NewYearLights } from "@/components/NewYearDecor";
 import { Footer } from "@/components/Footer";
 import { LocalBusinessSchema } from "@/components/LocalBusinessSchema";
 import { Providers } from "@/components/providers";
-import { Snowfall } from "@/components/Snowfall";
+import { Sparkles } from "@/components/Sparkles";
 import { brand } from "@/lib/brand";
-import { CHRISTMAS } from "@/lib/season";
+import { NEW_YEAR } from "@/lib/season";
 import { SEO_KEYWORDS, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -109,16 +109,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${cinema.variable} ${display.variable} ${body.variable} h-full antialiased${
-        CHRISTMAS ? " xmas" : ""
+        NEW_YEAR ? " nye" : ""
       }`}
     >
       <body className="min-h-full bg-bg text-ink">
         <CafeJsonLd />
         <LocalBusinessSchema />
-        {CHRISTMAS ? (
+        {NEW_YEAR ? (
           <>
-            <ChristmasGarland />
-            <Snowfall />
+            <NewYearLights />
+            <Sparkles />
           </>
         ) : null}
         <Providers>

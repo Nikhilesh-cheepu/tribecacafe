@@ -214,6 +214,72 @@ export async function fulfillCashfreePaidOrder(input: {
   };
 }
 
+function ticketKeysForOrder(ticketType: string, quantity: number) {
+  const cart = parseCart(ticketType);
+  const keys: string[] = [];
+  if (cart) {
+    for (let i = 0; i < cart.singleQty; i++) keys.push(ticketOptionId(cart.eventId, "single"));
+    for (let i = 0; i < cart.coupleQty; i++) keys.push(ticketOptionId(cart.eventId, "couple"));
+  } else {
+    for (let i = 0; i < quantity; i++) keys.push(ticketType);
+  }
+  return keys;
+}
+
+/** Issue QR tickets immediately for a zero-cost booking. No payment gateway. */
+export async function createFreeTicketOrder(input: {
+  ticketType: string;
+  whatsapp: string;
+  holderName: string;
+  clerkUserId: string;
+  quantity?: number;
+  eventLabel?: string;
+}) {
+  const quantity = input.quantity ?? 1;
+  const orderId = randomUUID();
+  const freeRef = `free_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  await db.orm.public.Order.create({
+    id: orderId,
+    clerkUserId: input.clerkUserId,
+    whatsapp: input.whatsapp,
+    phone: input.whatsapp,
+    ticketType: input.ticketType,
+    quantity,
+    amountPaise: 0,
+    status: "paid",
+    cashfreeOrderId: freeRef,
+    paymentNote: guestNameOnOrder(input.holderName),
+  });
+
+  const codes: string[] = [];
+  for (const eventKey of ticketKeysForOrder(input.ticketType, quantity)) {
+    const code = buildTicketCode();
+    const qrPayload = ticketVerifyUrl(code);
+    await db.orm.public.Ticket.create({
+      id: randomUUID(),
+      orderId,
+      code,
+      eventKey,
+      qrPayload,
+      checkedIn: false,
+      ...ticketContactFields({
+        whatsapp: input.whatsapp,
+        holderName: input.holderName,
+      }),
+    });
+    codes.push(code);
+  }
+
+  return {
+    orderId,
+    codes,
+    eventLabel: input.eventLabel ?? orderLabel(input.ticketType),
+    amount: 0,
+    status: "paid" as const,
+  };
+}
+
 /** Reserve seat — guest pays cash/UPI at the cafe. Always stores phone. */
 export async function createVenueBooking(input: {
   ticketType: string;

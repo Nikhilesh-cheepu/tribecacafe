@@ -425,7 +425,9 @@ function AdminInner() {
                       No ·{" "}
                       <span className="font-mono text-cinema-yellow">{customerNo || "—"}</span>
                     </p>
-                    <p className="text-xs font-semibold text-muted">₹{info.amountDue ?? "—"}</p>
+                    <p className="text-xs font-semibold text-muted">
+                      {info.amountDue == null ? "—" : info.amountDue <= 0 ? "Free" : `₹${info.amountDue}`}
+                    </p>
                   </div>
 
                   <p

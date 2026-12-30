@@ -2,6 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin";
 import { createEvent, listAllEvents } from "@/lib/events-db";
+import { isValidEventPrice } from "@/lib/tickets";
 
 async function requireAdmin() {
   const { userId } = await auth();
@@ -40,8 +41,8 @@ export async function POST(req: Request) {
   if (!name || !slug || !dayLabel || !dateLabel) {
     return NextResponse.json({ error: "Need name, day, date" }, { status: 400 });
   }
-  if (!Number.isFinite(singlePrice) || singlePrice < 1 || !Number.isFinite(couplePrice) || couplePrice < 1) {
-    return NextResponse.json({ error: "Invalid prices" }, { status: 400 });
+  if (!isValidEventPrice(singlePrice) || !isValidEventPrice(couplePrice)) {
+    return NextResponse.json({ error: "Prices must be ₹0 or more" }, { status: 400 });
   }
 
   try {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { type CatalogEvent } from "@/lib/tickets";
+import { formatTicketPrice, type CatalogEvent } from "@/lib/tickets";
 import { EventsComingSoon } from "./EventsComingSoon";
 
 /** BookMyShow-style horizontal event posters for the home page. */
@@ -91,7 +91,7 @@ export function HomeShowtimes() {
             </div>
             <p className="mt-3 line-clamp-1 text-sm font-extrabold text-white">{event.name}</p>
             <p className="mt-0.5 text-[11px] font-semibold text-white/45">
-              Single ₹{event.singlePrice} · Couple ₹{event.couplePrice}
+              Single {formatTicketPrice(event.singlePrice)} · Couple {formatTicketPrice(event.couplePrice)}
             </p>
             <span className="mt-2 inline-flex rounded-full bg-pink px-3.5 py-1.5 text-[11px] font-extrabold text-white transition group-hover:bg-cinema-yellow group-hover:text-black">
               Book
